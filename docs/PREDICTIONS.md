@@ -1,8 +1,8 @@
 # Pre-specified probabilities of the outcomes
 
-The probability each pre-specification gave the outcome that occurred, for the cells of the paper's Tables 7, 8 and 19:
+The probability each pre-specification gave the outcome that occurred, for the cells of the paper's Tables 7, 9 and 20:
 
-| Cell of Tables 7, 8 and 19 | λ | Pre-specified probability of the outcome that occurred |
+| Cell of Tables 7, 9 and 20 | λ | Pre-specified probability of the outcome that occurred |
 |---|---|---|
 | Burst, 3000 s window (the replication) | 2.0 | ≈ 0.033 |
 | Burst, 4500 s window, drop to λ = 1 and return | 2.0 | ≈ 0.26 (seed 43: ≈ 0.62, given a warm control) |
@@ -15,7 +15,7 @@ The probability each pre-specification gave the outcome that occurred, for the c
 | Session cap at each seed's control peak (25–29) | 2.0 | ≈ 0.76 |
 | Session cap of 40 | 2.0 | ≈ 0.49 |
 
-The probability is not evidence. Of three outcomes not in Tables 7, 8 and 19: the aging reading ≈ 0.35, on a premise, narrow waits, that the queue-time readout did not bear out; the re-warming reading's prediction ≈ 0.6, which held in none; the band test ≈ 0.29, behind `mixed` ≈ 0.55.
+The probability is not evidence. Of three outcomes not in Tables 7, 9 and 20: the aging reading ≈ 0.35, on a premise, narrow waits, that the queue-time readout did not bear out; the re-warming reading's prediction ≈ 0.6, which held in none; the band test ≈ 0.29, behind `mixed` ≈ 0.55.
 
 The second table sets each pre-specified outcome beside what the text reports, for the main tests. Labels are the pre-specifications' own, in quotes.
 
@@ -35,7 +35,7 @@ The second table sets each pre-specified outcome beside what the text reports, f
 | The re-warming reading (the paper's Appendix B.3) | "drain bound"; the pre-specified prediction held in none | the same |
 | The cache-off burst control (the paper's Appendix B.3) | "drains", 2 of 2 counted | the same; it says nothing about whether the cache is necessary |
 | The surge test and the band test (the paper's Appendix B.4) | "supports"; "band warm" | the same |
-| The early-warning reading (the paper's Appendix B.5) | "no usable cache lead" | the same |
+| The early-warning reading (not in the paper since 3 December 2026; its registration card) | "no usable cache lead" | the same |
 | The four post-review readouts (§3, §4.2, §4.3, §5.2, §7; the paper's Appendices B.2 and B.7) | readouts, no outcome | one pre-specified sentence was replaced because it did not describe the data, and one was made exact (P68, P70) |
 
 Of the 30 outcome predictions pre-specified with a written prior, the outcome that occurred was the likeliest one in 21. It was the second or lower in 8, among them the turn-release test at λ = 2.0 (`supports` ≈ 0.40 against `inconclusive` ≈ 0.49), the long-window replication (`replicates` ≈ 0.26 against `mixed` ≈ 0.62) and the band test of the paper's Appendix B.4 (`band_warm` ≈ 0.29 against `mixed` ≈ 0.55). It was tied in one. The mean prior of the outcomes that occurred was 0.49 (P33). The replication's 5 of 5 had been given ≈ 0.033, so the pre-specified per-seed model (about 0.55 a seed) was miscalibrated; how often the whole-window test would fail a run that drains slowly was not measured.
