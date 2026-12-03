@@ -20,7 +20,7 @@ The findings are reported in the paper *The Burst Is Over, the Slowdown Isn't: P
 | `docs/PROVENANCE.md` | the paper's numbers: for each, the run folders and the analysis function that produced it |
 | `docs/EXPERIMENTS.md` | the paper's experiment names and their registration ids |
 | `docs/PREDICTIONS.md` | the probability each pre-specification gave its outcome, and each outcome beside what the paper reports |
-| `docs/ARTIFACT.md` | what a run folder holds, the manifest, the entry point, the pre-specification process and the seals; the paper's Table 8 in full |
+| `docs/ARTIFACT.md` | what a run folder holds, the manifest, the entry point, the pre-specification process and the seals; the paper's Table 14 in full |
 | `docs/probe/` | the inputs the code reads (seed picks fixed before their runs), and the saved outputs the paper cites by path and checksum |
 | `manifests/runs.sha256` | the sha256 of every file of every run folder |
 
@@ -37,7 +37,7 @@ Run folders are not in git. They are published as a separate dataset, every fold
 
 ## Notes on this release
 
-- It is built from one commit of the study's working repository (f513457, 494 files). That repository also holds the study's working log, plans and drafts, which are not published. Every registration's fixed facts and result are in `registrations/`; where a comment mentions the study log, plan or working notes, it refers to those working files. A `FILE(...)` or `PROBE(...)` tag that names a path not present here refers to that commit.
+- It is built from one commit of the study's working repository (1401c24, 494 files). That repository also holds the study's working log, plans and drafts, which are not published. Every registration's fixed facts and result are in `registrations/`; where a comment mentions the study log, plan or working notes, it refers to those working files. A `FILE(...)` or `PROBE(...)` tag that names a path not present here refers to that commit.
 - Wording in comments, docstrings, docs and some messages was edited for this release. No name, number or operator in the code changed (the build compares each file's tokens), and no config's resolved form changed (`tests/test_release_configs.py` checks every config against the working repository's).
 - Left out of the code:
 
