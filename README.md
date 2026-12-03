@@ -37,7 +37,7 @@ Run folders are not in git. They are published as a separate dataset, every fold
 
 ## Notes on this release
 
-- It is built from one commit of the study's working repository (0c871d0, 494 files). That repository also holds the study's working log, plans and drafts, which are not published. Every registration's fixed facts and result are in `registrations/`; where a comment mentions the study log, plan or working notes, it refers to those working files. A `FILE(...)` or `PROBE(...)` tag that names a path not present here refers to that commit.
+- It is built from one commit of the study's working repository (72b194a, 494 files). That repository also holds the study's working log, plans and drafts, which are not published. Every registration's fixed facts and result are in `registrations/`; where a comment mentions the study log, plan or working notes, it refers to those working files. A `FILE(...)` or `PROBE(...)` tag that names a path not present here refers to that commit.
 - Wording in comments, docstrings, docs and some messages was edited for this release. No name, number or operator in the code changed (the build compares each file's tokens), and no config's resolved form changed (`tests/test_release_configs.py` checks every config against the working repository's).
 - Left out of the code:
 

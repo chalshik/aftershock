@@ -143,15 +143,15 @@ def _plt():
 
 def draw_reuse(res: dict, out: Path, column: bool = False) -> Path:
     """The paper's figure, or with `column` the one-column variant KEY_column.png: same data, drawn at 3.4 in with
-    7 pt type and the legend alone (no direct labels, which do not fit), for the workshop paper."""
+    7 pt type, for the workshop paper. Both print each drawn bucket's turn count beside its point and use the
+    legend alone (author's second list, 2026-12-03: the paper version's direct labels went, and its counts show
+    where the open-loop line is thin)."""
     plt = _plt()
     if column:
         plt.rcParams.update({"font.size": FIGS["column_font"]})
     fig, ax = plt.subplots(figsize=FIGS["column_figsize"] if column else FIGS["figsize"])
     fs = FIGS["column_font"] if column else 8
     styles = {"closed": "-o", "open": "--s", "cap40": ":^"}
-    # direct labels: (bucket index, dx, dy points) placed by hand away from the other lines (presentation only)
-    where = {"open": (2, 8, 4), "cap40": (2, 8, -2), "closed": (6, -150, 14)}
     for arm in ("open", "cap40", "closed"):          # closed last, so its points sit on top at reuse 0
         p = res[arm]["pooled"]
         pts = [(_x_mid(bk), p[bk]["reuse"], p[bk]["n"]) for bk in m.X_BUCKETS
@@ -165,25 +165,21 @@ def draw_reuse(res: dict, out: Path, column: bool = False) -> Path:
         ax.plot(gx, gy, styles[arm], color=FIGS["color"][arm], lw=1.5 if column else 2,
                 ms=(5 if column else 7) if arm == "closed" else (4 if column else 6),
                 label=ARM_LABEL[arm], zorder=3 if arm == "closed" else 2)
-        if column:   # the bucket's turn count above (or, for the cap arm, below) each point (review 2026-11-26)
-            dy = {"open": 4, "cap40": -9, "closed": 12}[arm]   # three heights, so labels at reuse 0 do not overlap
-            for xi, yi, ni in zip(x, y, n):
-                ax.annotate(f"{ni:,}", (xi, yi), xytext=(0, dy), textcoords="offset points", ha="center",
-                            fontsize=fs - 1.5, color="#333333")
-            continue
-        i, dx, dy = where[arm]
-        bx = _x_mid(m.X_BUCKETS[i])
-        by = p[m.X_BUCKETS[i]]["reuse"] if np.isfinite(p[m.X_BUCKETS[i]]["reuse"]) else 0.0
-        ax.annotate(ARM_LABEL[arm].split(" (")[0], (bx, by), xytext=(dx, dy), textcoords="offset points",
-                    fontsize=8, color="#333333")
+        # the bucket's turn count above (or, for the cap arm, below) each point (review 2026-11-26; paper version
+        # too since 2026-12-03)
+        dy = {"open": 4, "cap40": -9, "closed": 12}[arm]   # three heights, so labels at reuse 0 do not overlap
+        # paper version: the cap arm's counts sit below left, off its line, which falls to the right
+        dx, ha = (-5, "right") if (arm == "cap40" and not column) else (0, "center")
+        for xi, yi, ni in zip(x, y, n):
+            ax.annotate(f"{ni:,}", (xi, yi), xytext=(dx, dy), textcoords="offset points", ha=ha,
+                        fontsize=fs - 1.5, color="#333333" if column else FIGS["color"][arm])   # workshop figure unchanged
     ax.axvline(1.0, color="#888888", lw=1, ls="-")
     ax.text(1.03, 1.02, "one turnover time", fontsize=fs, color="#555555", va="bottom")
     ax.set_xscale("log")
     ax.set_xticks([0.35, 0.7, 1.4, 2.8, 5.7, 11.3, 24])
     ax.set_xticklabels(["<0.5", "0.5–1", "1–2", "2–4", "4–8", "8–16", "≥16"])
-    ax.set_ylim(-0.03, 1.08)
+    ax.set_ylim(-0.14, 1.15)   # room for the cap arm's counts below its points and the top count (LTB review)
     if column:
-        ax.set_ylim(-0.14, 1.15)   # room for the cap arm's counts below its points and the top count (LTB review)
         ax.set_xlabel("idle time, in turnover times of the free pool")
         ax.set_ylabel("follow-up hit rate")
         ax.legend(loc="center right", fontsize=fs, frameon=False)
