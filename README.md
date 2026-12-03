@@ -2,7 +2,7 @@
 
 Code, configurations and analysis for a study, with pre-specified tests, of a cache-driven cold state in vLLM's prefix caching: a single vLLM 0.32.0 server on one RTX 3090 (350 W limit), serving multi-turn chat sessions. The study asks whether a short burst of new sessions can leave the server cold (no prefix-cache hits), full and backlogged after the load returns to its earlier level, where the same schedule without the burst stays healthy. Every test's question, thresholds and outcome rule were fixed, with the code committed, before its runs were read; each test has a card in `registrations/`. Their dates are the author's own commits, not a third-party registry, so the tests are called pre-specified.
 
-The findings are reported in the paper *The Burst Is Over, the Slowdown Isn't: Prefix-Cache Collapse at a Low Load Ratio in vLLM* (preprint: https://doi.org/10.5281/zenodo.24752320). The run data are on Zenodo: https://doi.org/10.5281/zenodo.24478010.
+The findings are reported in the paper *Short Prompts, Still Trapped: Prefix-Cache Collapse in vLLM and How a Load Drop Ends It* (preprint: https://doi.org/10.5281/zenodo.24752320). The run data are on Zenodo: https://doi.org/10.5281/zenodo.24478010.
 
 ## Layout
 
