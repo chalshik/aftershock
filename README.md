@@ -2,7 +2,7 @@
 
 Code, configurations and analysis for a study, with pre-specified tests, of a cache-driven cold state in vLLM's prefix caching: a single vLLM 0.32.0 server on one RTX 3090 (350 W limit), serving multi-turn chat sessions. The study asks whether a short burst of new sessions can leave the server cold (no prefix-cache hits), full and backlogged after the load returns to its earlier level, where the same schedule without the burst stays healthy. Every test's question, thresholds and outcome rule were fixed, with the code committed, before its runs were read; each test has a card in `registrations/`. Their dates are the author's own commits, not a third-party registry, so the tests are called pre-specified.
 
-The findings are reported in the paper *Short Prompts, Still Trapped: Prefix-Cache Collapse in vLLM and How a Load Drop Ends It* (preprint: https://doi.org/10.5281/zenodo.24752320). The run data are on Zenodo: https://doi.org/10.5281/zenodo.24478010.
+The findings are reported in the paper *Short Prompts, Still Trapped: A Metastable Prefix-Cache Failure in vLLM* (preprint: https://doi.org/10.5281/zenodo.24752320). The run data are on Zenodo: https://doi.org/10.5281/zenodo.24478010.
 
 ## Layout
 
@@ -37,7 +37,7 @@ Run folders are not in git. They are published as a separate dataset, every fold
 
 ## Notes on this release
 
-- It is built from one commit of the study's working repository (72b194a, 494 files). That repository also holds the study's working log, plans and drafts, which are not published. Every registration's fixed facts and result are in `registrations/`; where a comment mentions the study log, plan or working notes, it refers to those working files. A `FILE(...)` or `PROBE(...)` tag that names a path not present here refers to that commit.
+- It is built from one commit of the study's working repository (17651d7, 496 files). That repository also holds the study's working log, plans and drafts, which are not published. Every registration's fixed facts and result are in `registrations/`; where a comment mentions the study log, plan or working notes, it refers to those working files. A `FILE(...)` or `PROBE(...)` tag that names a path not present here refers to that commit.
 - Wording in comments, docstrings, docs and some messages was edited for this release. No name, number or operator in the code changed (the build compares each file's tokens), and no config's resolved form changed (`tests/test_release_configs.py` checks every config against the working repository's).
 - Left out of the code:
 

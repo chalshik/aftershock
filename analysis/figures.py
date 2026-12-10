@@ -34,7 +34,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from analysis import confirm, d1, d1b, k1, reg30, withheld
+from analysis import confirm, d1, d1b, figstyle, k1, reg30, withheld
 from analysis import load as L
 from analysis.c2 import reuse_in
 from analysis.gate import REG19, SURGE
@@ -74,8 +74,10 @@ FIG = {
     "paper_font": 16,
     # One colour per role across the three figures (panel 2026-11-22, R8.4): the arm that stays cold is red in every
     # figure, the arm that stays or returns warm blue, the looser cap orange. Arms not listed take the default cycle.
-    "arm_color": {"closed": "tab:red", "burst": "tab:red", "uncapped": "tab:red",
-                  "open": "tab:blue", "control": "tab:blue", "d1": "tab:blue", "d1b": "tab:orange"},
+    "arm_color": {"closed": figstyle.STYLE["color"]["closed"], "burst": figstyle.STYLE["color"]["closed"],
+                  "uncapped": figstyle.STYLE["color"]["closed"], "open": figstyle.STYLE["color"]["open"],
+                  "control": figstyle.STYLE["color"]["open"], "d1": figstyle.STYLE["color"]["open"],
+                  "d1b": figstyle.STYLE["color"]["cap40"]},   # the roles' colours in figstyle's validated set (2026-12-09)
     # Line style per role, so the two series differ in grayscale too (LTB and SIGMETRICS reviews 2026-11-26): the arm
     # that stays or returns warm is dashed (open) or dash-dot (control); the cold arm stays solid.
     "arm_ls": {"open": "--", "control": "-."},
@@ -340,89 +342,116 @@ def run_label(arm: str, run: dict) -> str:
 
 # ---------------------------------------------------------------- plotting
 
+def _span_kind(grey: str) -> str:
+    """A span's shade: "dark" (the burst) or "light" (a window); the older grey levels map onto them."""
+    return grey if grey in ("dark", "light") else ("dark" if float(grey) < 0.9 else "light")
+
+
 def _plot(panels: dict, runs: dict, labels: dict, title: str, path_stem: Path, note: str | None = None,
           paper_names: dict | None = None, spans: list | None = None, vlines: list | None = None,
           xlabel: str | None = None, figsize: tuple | None = None, font: float | None = None,
-          legend_top: bool | dict = False) -> list[Path]:
-    """The provenance figure; with `paper_names` ({arm: legend name}), the preprint's version of the same data: no
+          legend_top: bool | dict = False, texts: list | None = None, findings: tuple | None = None,
+          callouts: list | None = None) -> list[Path]:
+    """The provenance figure; with `paper_names` ({arm: legend name}), the papers' version of the same data: no
     title, run ids, analysis labels, note or commit footer (those stay in the provenance figure and the caption's
-    source mark). Presentation only: the series are the same.
-    `spans` [(a, b, grey)] replaces the default shading (the burst and K1's end window); `vlines` [(t, style, label)]
-    marks times on every panel; `xlabel` replaces the default x label; `figsize` and `font` (points) redraw it at
-    another size. With none of them the figure is unchanged. `legend_top` puts the legend inside the top panel
-    (review 2026-11-26: legible at print size)."""
+    source mark). Presentation only: the series are the same, drawn in the look of `analysis/figstyle.py`.
+    `spans` [(a, b, shade[, name])] replaces the default shading (the burst and K1's end window); shade is "dark",
+    "light" or a grey level, and a name is written inside panel (a). `vlines` [(t, style, label)] marks times on
+    every panel; `texts` [(t, text)] writes a phase name in panel (a) where no span is drawn; `xlabel` replaces the
+    default x label; `figsize` and `font` (points) redraw it at another size. The papers' versions put one legend
+    above the panels (`legend_top`, or any `paper_names`); the provenance figure keeps it below, with the run ids.
+    `findings` (three strings) follow the panel names in the titles, saying what each panel shows in the caption's
+    words; `callouts` [(panel, x, y, text, role, ha, va)] name a series next to its line (`figstyle.callout`)."""
     import matplotlib
     matplotlib.use("Agg")
-    matplotlib.rcParams.update({"pdf.fonttype": 42, "ps.fonttype": 42})   # TrueType, not Type 3, in vector PDFs (ACM font checks; 2026-11-27)
     import matplotlib.pyplot as plt
-    if font is not None:
-        with plt.rc_context({"font.size": font, "axes.labelsize": font, "xtick.labelsize": font - 1,
-                             "ytick.labelsize": font - 1, "lines.linewidth": 0.8}):
-            return _plot(panels, runs, labels, title, path_stem, note, paper_names, spans, vlines, xlabel, figsize,
-                         legend_top=legend_top)
-    any_run = next(iter(runs.values()))
-    if spans is None:
-        trig = any_run["cfg"]["trigger"]
-        win = k1.windows(any_run["cfg"])
-        t0 = burst_start(any_run)
-        spans = [(0, float(trig["duration_s"]), "0.85"), (win["end"][0] - t0, win["end"][1] - t0, "0.93")]
-    fig, ax = plt.subplots(3, 1, sharex=True, figsize=figsize or FIG["figsize"])
-    colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
-    cq_ax = None
-    for i, (arm, df) in enumerate(panels.items()):
-        c = FIG["arm_color"].get(arm, colors[i % len(colors)])
-        lab = paper_names[arm] if paper_names else f"{arm}: {runs[arm]['dir'].name} ({labels[arm]})"
-        ls = FIG["arm_ls"].get(arm, "-")
-        ax[0].plot(df.t_rel, df.reuse, color=c, lw=1, ls=ls, label=lab)
-        ax[1].plot(df.t_rel, df.kv, color=c, lw=1, ls=ls)
-        ax[2].plot(df.t_rel, df.waiting, color=c, lw=1, ls=ls)
-        if df.cap_queue.notna().any():
-            # Sessions, not requests: on their own right-hand axis (panel 2026-11-22, R8.4), so the two units never
-            # share a scale. Presentation only.
-            if cq_ax is None:
-                cq_ax = ax[2].twinx()
-                cq_ax.set_ylabel("cap queue (sessions, dashed)")
-            cq_ax.plot(df.t_rel, df.cap_queue, color=c, lw=1, ls="--",
-                       label=f"{paper_names[arm] if paper_names else arm}: cap queue (sessions)")
-    for a in ax:
-        for lo, hi, grey in spans:
-            a.axvspan(lo, hi, color=grey, zorder=0)
-    for t, style, lab in vlines or []:
-        for i, a in enumerate(ax):
-            a.axvline(t, color="0.2", lw=0.9, ls=style, label=lab if i == 0 else None)
-    ax[1].axhline(FIG["kv_onset"], color="0.4", lw=0.8, ls=":")
-    ax[0].set_ylabel("follow-up hit rate")
-    ax[1].set_ylabel("KV usage")
-    ax[2].set_ylabel("server queue (requests)")
-    ax[2].set_xlabel(xlabel or ("seconds from the burst's start (grey: burst; light grey: "
-                     + ("the end window tested)" if paper_names else "verdict end window)")))
-    # Legends sit below the panels, so no data is hidden behind them (presentation only).
-    all_ax = list(ax) + ([cq_ax] if cq_ax is not None else [])
-    handles = [h for a in all_ax for h in a.get_legend_handles_labels()[0]]
-    names = [n for a in all_ax for n in a.get_legend_handles_labels()[1]]
-    if legend_top:   # True: centre right; a dict: the legend's placement, e.g. {"loc": ..., "bbox_to_anchor": ...}
-        place = legend_top if isinstance(legend_top, dict) else {"loc": "center right"}
-        ax[0].legend(handles, names, frameon=False, **place)
-    else:
-        fig.legend(handles, names, fontsize=plt.rcParams["font.size"] if figsize else 7, loc="lower left",
-                   bbox_to_anchor=(0.01, 0.02), frameon=False)
-    if not paper_names:
-        ax[0].set_title(title, fontsize=10)
-    if note and not paper_names:
-        ax[0].text(0.99, 0.04, note, transform=ax[0].transAxes, ha="right", va="bottom", fontsize=8,
-                   bbox={"facecolor": "white", "edgecolor": "0.5"})
-    if not paper_names:
-        fig.text(0.01, 0.005, footer([r["dir"].name for r in runs.values()]), fontsize=6, va="bottom")
-    # One legend line is about 1.6 font sizes high; at the column size the legend gets that much room per line, as a
-    # share of the figure's height, plus its 0.02 offset, so it sits below the x label.
-    per_name = plt.rcParams["font.size"] * 1.6 / 72 / figsize[1] if figsize else 0.017
-    below = 0 if legend_top else per_name * len(names)
-    fig.tight_layout(rect=(0, (0.0 if paper_names else 0.03) + (0.02 if figsize else 0) + below, 1, 1))
-    path_stem.parent.mkdir(parents=True, exist_ok=True)
-    out = [path_stem.with_suffix(".png"), path_stem.with_suffix(".pdf")]
-    for p in out:
-        fig.savefig(p, dpi=FIG["dpi"])
-    plt.close(fig)
+    from analysis import figstyle as S
+    fs = font or 9.0
+    with plt.rc_context(S.rc(fs)):
+        any_run = next(iter(runs.values()))
+        if spans is None:
+            trig = any_run["cfg"]["trigger"]
+            win = k1.windows(any_run["cfg"])
+            t0 = burst_start(any_run)
+            spans = [(0, float(trig["duration_s"]), "dark", "burst"),
+                     (win["end"][0] - t0, win["end"][1] - t0, "light", "end\nwindow")]
+        fig, ax = plt.subplots(3, 1, sharex=True, figsize=figsize or FIG["figsize"])
+        colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
+        lw = max(0.9, fs / 10.0)
+        cq_ax = None
+        for i, (arm, df) in enumerate(panels.items()):
+            c = FIG["arm_color"].get(arm, colors[i % len(colors)])
+            lab = paper_names[arm] if paper_names else f"{arm}: {runs[arm]['dir'].name} ({labels[arm]})"
+            ls = FIG["arm_ls"].get(arm, "-")
+            ax[0].plot(df.t_rel, df.reuse, color=c, lw=lw, ls=ls, label=lab)
+            ax[1].plot(df.t_rel, df.kv, color=c, lw=lw, ls=ls)
+            ax[2].plot(df.t_rel, df.waiting, color=c, lw=lw, ls=ls)
+            if df.cap_queue.notna().any():
+                # Sessions, not requests: on their own right-hand axis (panel 2026-11-22, R8.4), so the two units
+                # never share a scale. Presentation only (loop_cut, which no paper places).
+                if cq_ax is None:
+                    cq_ax = ax[2].twinx()
+                    cq_ax.set_ylabel("cap queue (sessions, dashed)")
+                cq_ax.plot(df.t_rel, df.cap_queue, color=c, lw=lw, ls="--",
+                           label=f"{paper_names[arm] if paper_names else arm}: cap queue (sessions)")
+        for sp in spans:
+            lo, hi, shade = sp[0], sp[1], _span_kind(sp[2])
+            name = sp[3] if len(sp) > 3 else None
+            narrow = (hi - lo) < 0.08 * (max(df.t_rel.max() for df in panels.values())
+                                         - min(df.t_rel.min() for df in panels.values()))
+            for j, a in enumerate(ax):
+                S.band(a, lo, hi, shade, label=name if j == 0 else None, y=0.5, after=narrow)
+        for t, text in texts or []:
+            S.note(ax[0], t, 0.5, " " + text, va="center", coords="xaxis")
+        for t, style, lab in vlines or []:
+            for i, a in enumerate(ax):
+                a.axvline(t, color=S.STYLE["ink"], lw=0.8, ls=style, label=lab if i == 0 else None)
+        ax[1].axhline(FIG["kv_onset"], color=S.STYLE["ink_soft"], lw=0.8, ls=":")
+        S.note(ax[1], 0.995, FIG["kv_onset"], f"{FIG['kv_onset']:g}", ha="right", va="top", coords="yaxis")
+        for a in ax[:2]:
+            a.set_ylim(-0.06, 1.08)
+            a.set_yticks([0, 0.5, 1])
+            a.set_yticklabels(["0", "0.5", "1"])
+        fnd = findings or (None, None, None)
+        S.panel_title(ax[0], "a", "Follow-up hit rate", fnd[0])
+        S.panel_title(ax[1], "b", "KV usage", fnd[1])
+        S.panel_title(ax[2], "c", "Server queue", fnd[2])
+        for panel, x, y, text, role, ha, va in callouts or []:
+            S.callout(ax[panel], x, y, text, role, ha=ha, va=va, size=fs * 0.9)
+        ax[0].set_ylabel("hit rate ↑")      # ↑ higher is better, ↓ lower is better (figstyle, 2026-12-09)
+        ax[1].set_ylabel("share of pool")
+        ax[2].set_ylabel("requests ↓")
+        qmax = max(float(df.waiting.max()) for df in panels.values())
+        ax[2].set_ylim(-0.04 * qmax, 1.06 * qmax)   # the zero line clears the axis
+        ax[2].set_xlabel(xlabel or "seconds from the burst's start")
+        all_ax = list(ax) + ([cq_ax] if cq_ax is not None else [])
+        handles = [h for a in all_ax for h in a.get_legend_handles_labels()[0]]
+        names = [n for a in all_ax for n in a.get_legend_handles_labels()[1]]
+        top = bool(paper_names) or bool(legend_top)
+        if top:
+            # One row when it fits the width (about 0.55 em per character plus the handle), else two columns.
+            width_in = (figsize or FIG["figsize"])[0]
+            need_in = sum(len(n) * 0.5 * fs / 72 + 4.4 * fs / 72 for n in names)
+            ncol = len(names) if need_in < width_in * 0.95 else 2
+            rows = math.ceil(len(names) / ncol)
+            S.top_legend(fig, handles, names, ncol=ncol)
+            top_frac = 1 - (rows * 1.45 * fs / 72 + 0.06) / (figsize or FIG["figsize"])[1]
+        else:
+            fig.legend(handles, names, fontsize=fs * 0.8, loc="lower left", bbox_to_anchor=(0.01, 0.02))
+            top_frac = 0.96
+            fig.suptitle(title, fontsize=fs * 1.05, x=0.01, ha="left")
+        if note and not paper_names:
+            ax[0].text(0.99, 0.04, note, transform=ax[0].transAxes, ha="right", va="bottom", fontsize=fs * 0.85,
+                       bbox={"facecolor": "white", "edgecolor": S.STYLE["spine"]})
+        if not paper_names:
+            fig.text(0.01, 0.005, footer([r["dir"].name for r in runs.values()]), fontsize=6, va="bottom")
+        below = 0 if top else (fs * 0.8 * 1.6 / 72 / (figsize or FIG["figsize"])[1]) * len(names) + 0.03
+        S.fit_titles(fig, lambda: fig.tight_layout(rect=(0, below, 1, top_frac), h_pad=0.6))
+        path_stem.parent.mkdir(parents=True, exist_ok=True)
+        out = [path_stem.with_suffix(".png"), path_stem.with_suffix(".pdf")]
+        for p in out:
+            fig.savefig(p, dpi=FIG["dpi"])
+        plt.close(fig)
     return out
 
 
@@ -437,21 +466,36 @@ def matched_arms(seed: int | None = None, out: Path | None = None, draw: bool = 
     panels = {arm: series(r) for arm, r in runs.items()}
     labels = {arm: run_label(arm, r) for arm, r in runs.items()}
     last = last_planned(runs["closed"])   # both arms share the seed's schedule
-    vl = [(last, "-.", "schedule's last planned arrival")]   # review 2026-11-26: mark where the arrivals stop; dash-dot,
+    vl = [(last, "-.", "schedule's last planned arrival")]
+    fnd, co = MATCHED_FINDINGS, _matched_callouts(panels)   # review 2026-11-26: mark where the arrivals stop; dash-dot,
     #                                                          since the open-loop series is dashed (LTB review)
     files = (_plot(panels, runs, labels, f"Matched arms, L1 λ = {FIG['matched_lam']}, seed {sd}: open-loop turns "
                    f"(REG-20 arm A) against closed-loop turns (REG-19)", (out or OUT) / f"matched_arms_s{sd}",
                    vlines=vl)
              + _plot(panels, runs, labels, "", (out or OUT) / f"matched_arms_s{sd}_paper",
                      paper_names={"open": "open-loop turns", "closed": "closed-loop turns"},
-                     font=FIG["paper_font"], legend_top=True, vlines=vl)
+                     font=FIG["paper_font"], vlines=vl, findings=fnd, callouts=co)
              + _plot(panels, runs, labels, "", (out or OUT) / f"matched_arms_s{sd}_column",
                      paper_names={"open": "open-loop turns", "closed": "closed-loop turns"},
-                     xlabel="seconds from the burst's start", figsize=FIG["column_figsize"], font=FIG["column_font"],
-                     vlines=vl)
+                     figsize=FIG["column_figsize"], font=FIG["column_font"], vlines=vl, findings=fnd, callouts=co)
              if draw else [])
     return {"seed": sd, "runs": {a: r["dir"].name for a, r in runs.items()}, "later_valid": later,
             "labels": labels, "series": panels, "last_planned_s": last, "files": [str(p) for p in files]}
+
+
+# What each panel shows, in the caption's words (presentation; author 2026-12-09, second reference figure). The same
+# words in the full-width and the column variant, so the preprint and the SIGMETRICS build carry the same figure text
+#.
+MATCHED_FINDINGS = ("open loop recovers, closed loop stays cold",
+                    "closed loop stays above 0.9",
+                    "the closed-loop queue grows until the last arrival")
+
+
+def _matched_callouts(panels: dict) -> list:
+    """Each arm named in panel (a) beside its line, at the middle of the post-burst stretch."""
+    t_mid = 0.5 * max(float(df.t_rel.max()) for df in panels.values())
+    return [(0, t_mid, 0.9, "open-loop turns", "open", "center", "top"),
+            (0, t_mid, 0.1, "closed-loop turns", "closed", "center", "bottom")]
 
 
 def last_planned(run: dict) -> float:
@@ -477,20 +521,29 @@ def rewarm_fig(seed: int | None = None, out: Path | None = None, draw: bool = Tr
     b = ph["burst"]
     tr = runs["burst"]["cfg"]["trigger"]
     we = b["drop"][0]
-    spans = [(float(tr["at_s"]) - we, b["burst_end"] - we, "0.85"), (0.0, b["drop"][1] - we, "0.93")]
+    spans = [(float(tr["at_s"]) - we, b["burst_end"] - we, "dark", "burst"),
+             (0.0, b["drop"][1] - we, "light", "λ = 1")]
+    texts = [(b["drop"][1] - we, "back at λ = 2.0")]
     vlines = [(rw["onset_s"], ":", "follow-up hit rate back"),   # the paper's words (review 2026-11-26)
               (rw["drained_s"], "--", "backlog drained")]
     labels = {"burst": f"{rw['label']}, lead {rw['lead_s']:+.0f} s", "control": "control"}
-    xl = "seconds from the drop to λ = 1 (grey: burst; light grey: the drop; then the return to λ = 2.0)"
+    xl = "seconds from the drop to λ = 1"
+    fnd = (f"back {rw['onset_s'] - rw['drained_s']:.0f} s after the backlog drains",
+           "burst run above 0.9 until the backlog drains",
+           f"drains {rw['drained_s']:.0f} s after the drop to λ = 1")
+    x_note = 0.5 * (float(tr["at_s"]) - we)   # halfway from the burst to the drop: both lines are flat there
+    co = [(0, x_note, 0.9, "same-seed control", "open", "center", "top"),
+          (0, x_note, 0.1, "burst run", "closed", "center", "bottom")]
     files = (_plot(panels, runs, labels, f"Return to warm, L1 closed-loop λ = 2.0, seed {sd}: burst run (REG-27) and "
                    f"control; REG-30 onset and drain", (out or OUT) / f"rewarm_s{sd}", spans=spans, vlines=vlines,
-                   xlabel=xl)
+                   xlabel=xl, texts=texts)
              + _plot(panels, runs, labels, "", (out or OUT) / f"rewarm_s{sd}_paper", spans=spans, vlines=vlines,
                      xlabel=xl, paper_names={"burst": "burst run", "control": "same-seed control, no burst"},
-                     font=FIG["paper_font"], legend_top={"loc": "center left", "bbox_to_anchor": (0.12, 0.5)})
+                     font=FIG["paper_font"], texts=texts, findings=fnd, callouts=co)
              + _plot(panels, runs, labels, "", (out or OUT) / f"rewarm_s{sd}_column", spans=spans, vlines=vlines,
                      xlabel=XL_COLUMN, paper_names={"burst": "burst run", "control": "same-seed control, no burst"},
-                     figsize=FIG["column_figsize"], font=FIG["column_font"])
+                     figsize=FIG["column_figsize"], font=FIG["column_font"], texts=texts, findings=fnd,
+                     callouts=co)
              if draw else [])
     return {"seed": sd, "runs": {a: r["dir"].name for a, r in runs.items()}, "later_valid": later,
             "labels": labels, "rewarm": {k: rw[k] for k in ("onset_s", "drained_s", "lead_s", "n_onset", "label")},
