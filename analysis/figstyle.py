@@ -33,6 +33,10 @@ STYLE = {
                   "/usr/share/texlive/texmf-dist/fonts/opentype/public/libertine",
                   "/usr/local/texlive/*/texmf-dist/fonts/opentype/public/libertine"),
     "fallback_font": "DejaVu Sans",
+    # A Times face for figures in a Times layout (author 2026-12-15: the preprint in the closest prior preprints' style,
+    # Times body text; their figures use serif labels). TeX Gyre Termes X ships with Tectonic's bundle (newtx).
+    "font_files_serif": {"regular": "TeXGyreTermesX-Regular.otf", "bold": "TeXGyreTermesX-Bold.otf",
+                         "italic": "TeXGyreTermesX-Italic.otf"},
     "ink": "#404040",            # text, tick labels
     "ink_soft": "#6b6b6b",       # annotations, band names
     "spine": "#b8b8b8",
@@ -45,15 +49,27 @@ STYLE = {
 }
 
 
-@lru_cache(maxsize=1)
-def font_family() -> str:
-    """Register Linux Biolinum with matplotlib if its files can be found and return the family name to use."""
+FACE = {"face": "sans"}   # "sans": Linux Biolinum (the default, every figure); "serif": Termes, set by set_face()
+
+
+def set_face(face: str) -> None:
+    """Choose the face that rc() uses from now on: "sans" (Biolinum, the default) or "serif" (Termes, for Times layouts)."""
+    if face not in ("sans", "serif"):
+        raise ValueError(face)
+    FACE["face"] = face
+
+
+@lru_cache(maxsize=2)
+def font_family(face: str = "sans") -> str:
+    """Register Linux Biolinum (or, for face "serif", TeX Gyre Termes X) with matplotlib if its files can be found and
+    return the family name to use."""
     import matplotlib.font_manager as fm
+    files = STYLE["font_files_serif" if face == "serif" else "font_files"]
     for pattern in STYLE["font_dirs"]:
         for d in sorted(glob.glob(os.path.expanduser(pattern))):
-            reg = os.path.join(d, STYLE["font_files"]["regular"])
+            reg = os.path.join(d, files["regular"])
             if os.path.isfile(reg):
-                for f in STYLE["font_files"].values():
+                for f in files.values():
                     p = os.path.join(d, f)
                     if os.path.isfile(p):
                         fm.fontManager.addfont(p)
@@ -66,7 +82,7 @@ def rc(font_size: float) -> dict:
     ink, spine = STYLE["ink"], STYLE["spine"]
     return {
         "pdf.fonttype": 42, "ps.fonttype": 42,   # no Type 3 fonts in vector PDFs (ACM font checks; 2026-11-27)
-        "font.family": font_family(), "font.size": font_size,
+        "font.family": font_family(FACE["face"]), "font.size": font_size,
         "axes.labelsize": font_size, "axes.titlesize": font_size, "axes.titleweight": "normal",
         "axes.titlelocation": "left", "axes.titlepad": font_size * 0.35, "axes.titlecolor": ink,
         "axes.labelcolor": ink, "axes.edgecolor": spine, "axes.linewidth": 0.8,

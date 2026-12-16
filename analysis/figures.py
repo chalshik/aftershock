@@ -351,7 +351,8 @@ def _plot(panels: dict, runs: dict, labels: dict, title: str, path_stem: Path, n
           paper_names: dict | None = None, spans: list | None = None, vlines: list | None = None,
           xlabel: str | None = None, figsize: tuple | None = None, font: float | None = None,
           legend_top: bool | dict = False, texts: list | None = None, findings: tuple | None = None,
-          callouts: list | None = None) -> list[Path]:
+          callouts: list | None = None, ylabels: tuple | None = None, light: tuple = (),
+          phases: list | None = None, xticks: list | None = None) -> list[Path]:
     """The provenance figure; with `paper_names` ({arm: legend name}), the papers' version of the same data: no
     title, run ids, analysis labels, note or commit footer (those stay in the provenance figure and the caption's
     source mark). Presentation only: the series are the same, drawn in the look of `analysis/figstyle.py`.
@@ -361,7 +362,10 @@ def _plot(panels: dict, runs: dict, labels: dict, title: str, path_stem: Path, n
     default x label; `figsize` and `font` (points) redraw it at another size. The papers' versions put one legend
     above the panels (`legend_top`, or any `paper_names`); the provenance figure keeps it below, with the run ids.
     `findings` (three strings) follow the panel names in the titles, saying what each panel shows in the caption's
-    words; `callouts` [(panel, x, y, text, role, ha, va)] name a series next to its line (`figstyle.callout`)."""
+    words; `callouts` [(panel, x, y, text, role, ha, va)] name a series next to its line (`figstyle.callout`).
+    `ylabels` replaces the three y labels; arms in `light` are drawn thin and faded (a reference series);
+    `phases` [(lo, hi, text, tint[, x])] shades a phase on every panel (tint: a role's colour, or None for none)
+    and names it in panel (a), centred on x (default: the phase's middle); `xticks` fixes the x ticks. Presentation only (Figure 2, author 2026-12-15)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -383,9 +387,10 @@ def _plot(panels: dict, runs: dict, labels: dict, title: str, path_stem: Path, n
             c = FIG["arm_color"].get(arm, colors[i % len(colors)])
             lab = paper_names[arm] if paper_names else f"{arm}: {runs[arm]['dir'].name} ({labels[arm]})"
             ls = FIG["arm_ls"].get(arm, "-")
-            ax[0].plot(df.t_rel, df.reuse, color=c, lw=lw, ls=ls, label=lab)
-            ax[1].plot(df.t_rel, df.kv, color=c, lw=lw, ls=ls)
-            ax[2].plot(df.t_rel, df.waiting, color=c, lw=lw, ls=ls)
+            alw, alpha = (lw * 0.6, 0.55) if arm in light else (lw, 1.0)
+            ax[0].plot(df.t_rel, df.reuse, color=c, lw=alw, ls=ls, label=lab, alpha=alpha)
+            ax[1].plot(df.t_rel, df.kv, color=c, lw=alw, ls=ls, alpha=alpha)
+            ax[2].plot(df.t_rel, df.waiting, color=c, lw=alw, ls=ls, alpha=alpha)
             if df.cap_queue.notna().any():
                 # Sessions, not requests: on their own right-hand axis (panel 2026-11-22, R8.4), so the two units
                 # never share a scale. Presentation only (loop_cut, which no paper places).
@@ -403,6 +408,14 @@ def _plot(panels: dict, runs: dict, labels: dict, title: str, path_stem: Path, n
                 S.band(a, lo, hi, shade, label=name if j == 0 else None, y=0.5, after=narrow)
         for t, text in texts or []:
             S.note(ax[0], t, 0.5, " " + text, va="center", coords="xaxis")
+        for ph in phases or []:
+            lo, hi, text, tint = ph[:4]
+            x_text = ph[4] if len(ph) > 4 else 0.5 * (lo + hi)
+            for a in ax:
+                if tint:
+                    a.axvspan(lo, hi, color=S.STYLE["color"][tint], alpha=0.08, lw=0, zorder=0)
+            ax[0].text(x_text, 0.5, text, transform=ax[0].get_xaxis_transform(), ha="center",
+                       va="center", color=S.STYLE["ink"], fontsize=fs * 0.9, zorder=2)
         for t, style, lab in vlines or []:
             for i, a in enumerate(ax):
                 a.axvline(t, color=S.STYLE["ink"], lw=0.8, ls=style, label=lab if i == 0 else None)
@@ -418,9 +431,11 @@ def _plot(panels: dict, runs: dict, labels: dict, title: str, path_stem: Path, n
         S.panel_title(ax[2], "c", "Server queue", fnd[2])
         for panel, x, y, text, role, ha, va in callouts or []:
             S.callout(ax[panel], x, y, text, role, ha=ha, va=va, size=fs * 0.9)
-        ax[0].set_ylabel("hit rate ↑")      # ↑ higher is better, ↓ lower is better (figstyle, 2026-12-09)
-        ax[1].set_ylabel("share of pool")
-        ax[2].set_ylabel("requests ↓")
+        yl = ylabels or ("hit rate ↑", "share of pool", "requests ↓")   # ↑ higher, ↓ lower is better (figstyle)
+        for a, t in zip(ax, yl):
+            a.set_ylabel(t)
+        if xticks is not None:
+            ax[2].set_xticks(xticks)
         qmax = max(float(df.waiting.max()) for df in panels.values())
         ax[2].set_ylim(-0.04 * qmax, 1.06 * qmax)   # the zero line clears the axis
         ax[2].set_xlabel(xlabel or "seconds from the burst's start")
@@ -511,47 +526,57 @@ REWARM_ARMS = {"burst": lambda sd: reg30.REG30["runs"][sd],         # REG-27's (
 
 
 def rewarm_fig(seed: int | None = None, out: Path | None = None, draw: bool = True) -> dict:
-    """A long-watch burst run beside its same-seed control on one clock, seconds from the drop to λ = 1 (each run's
-    own drop start from `confirm.phases`). Shaded: the burst, the drop. Lines: REG-30's re-warm onset and the drain
-    (`reg30.rewarm`), so the figure carries that registration's numbers, not new ones."""
+    """A long-watch burst run beside its same-seed control on one clock, minutes from the run's start (both runs share
+    the phase times of `confirm.phases`, checked here). Shaded: the burst, the stuck stretch, the drop. Line: REG-30's
+    drain (`reg30.rewarm`); its onset, 20 s later on seed 61, is named in panel (a)'s title, so the figure carries that
+    registration's numbers, not new ones. `rewarm` keeps REG-30's seconds from the drop to λ = 1."""
     sd, runs, later = pick_seed(REWARM_ARMS, FIG["rewarm_seeds"], seed)
     ph = {arm: confirm.phases(r["cfg"]) for arm, r in runs.items()}
-    panels = {arm: series(r, t0=ph[arm]["drop"][0]) for arm, r in runs.items()}
+    if ph["burst"]["drop"] != ph["control"]["drop"]:
+        raise ValueError(f"seed {sd}: the runs' drops differ, {ph['burst']['drop']} and {ph['control']['drop']}")
+    m = 60.0   # presentation: seconds to minutes (author 2026-12-15, Figure 2 hard to read)
+    panels = {}
+    for arm, r in runs.items():
+        df = series(r, t0=0.0)
+        df["t_rel"] = df["t_rel"] / m
+        panels[arm] = df
     rw = reg30.rewarm(runs["burst"], control=runs["control"])
     b = ph["burst"]
     tr = runs["burst"]["cfg"]["trigger"]
-    we = b["drop"][0]
-    spans = [(float(tr["at_s"]) - we, b["burst_end"] - we, "dark", "burst"),
-             (0.0, b["drop"][1] - we, "light", "λ = 1")]
-    texts = [(b["drop"][1] - we, "back at λ = 2.0")]
-    vlines = [(rw["onset_s"], ":", "follow-up hit rate back"),   # the paper's words (review 2026-11-26)
-              (rw["drained_s"], "--", "backlog drained")]
+    at, b_end, d0, d1_, r1 = (float(tr["at_s"]) / m, b["burst_end"] / m, b["drop"][0] / m, b["drop"][1] / m,
+                              b["return"][1] / m)
+    drained = (b["drop"][0] + rw["drained_s"]) / m
+    spans = [(at, b_end, "dark"), (d0, d1_, "light")]
+    phases = [(b_end, d0, "cold at λ = 2.0", "closed"),
+              (d0, d1_, "load lowered\nto λ = 1", None, 0.5 * (drained + d1_)),   # clear of the drain line
+              (d1_, r1, "λ = 2.0", None)]
+    vlines = [(drained, "--", "backlog drained")]
     labels = {"burst": f"{rw['label']}, lead {rw['lead_s']:+.0f} s", "control": "control"}
-    xl = "seconds from the drop to λ = 1"
-    fnd = (f"back {rw['onset_s'] - rw['drained_s']:.0f} s after the backlog drains",
-           "burst run above 0.9 until the backlog drains",
-           f"drains {rw['drained_s']:.0f} s after the drop to λ = 1")
-    x_note = 0.5 * (float(tr["at_s"]) - we)   # halfway from the burst to the drop: both lines are flat there
-    co = [(0, x_note, 0.9, "same-seed control", "open", "center", "top"),
-          (0, x_note, 0.1, "burst run", "closed", "center", "bottom")]
+    xl = "minutes from the start of the run"
+    fnd = (f"zero until the backlog drains, back {rw['onset_s'] - rw['drained_s']:.0f} s later",
+           "the burst run stays full until the backlog drains",
+           f"empties {rw['drained_s'] / m:.0f} min after the load is lowered")
+    yl = ("hit rate", "KV pool used", "queued requests")
+    xt = list(range(0, int(r1) + 1, 30))
+    q_peak = float(panels["burst"].loc[panels["burst"].t_rel <= b_end + 5, "waiting"].max())
+    co = [(0, 0.5 * (b_end + d0), 0.88, "control, no burst", "open", "center", "top"),
+          (0, 0.5 * (b_end + d0), 0.12, "burst run", "closed", "center", "bottom"),
+          (2, b_end + 3, q_peak, "the burst", None, "left", "center")]   # the dark band, named by its spike
+    names = {"burst": "burst run", "control": "same-seed control, no burst"}
+    kw = dict(spans=spans, vlines=vlines, xlabel=xl, paper_names=names, findings=fnd, callouts=co, ylabels=yl,
+              light=("control",), phases=phases, xticks=xt)
     files = (_plot(panels, runs, labels, f"Return to warm, L1 closed-loop λ = 2.0, seed {sd}: burst run (REG-27) and "
-                   f"control; REG-30 onset and drain", (out or OUT) / f"rewarm_s{sd}", spans=spans, vlines=vlines,
-                   xlabel=xl, texts=texts)
-             + _plot(panels, runs, labels, "", (out or OUT) / f"rewarm_s{sd}_paper", spans=spans, vlines=vlines,
-                     xlabel=xl, paper_names={"burst": "burst run", "control": "same-seed control, no burst"},
-                     font=FIG["paper_font"], texts=texts, findings=fnd, callouts=co)
-             + _plot(panels, runs, labels, "", (out or OUT) / f"rewarm_s{sd}_column", spans=spans, vlines=vlines,
-                     xlabel=XL_COLUMN, paper_names={"burst": "burst run", "control": "same-seed control, no burst"},
-                     figsize=FIG["column_figsize"], font=FIG["column_font"], texts=texts, findings=fnd,
-                     callouts=co)
+                   f"control; REG-30 drain", (out or OUT) / f"rewarm_s{sd}", spans=spans, vlines=vlines,
+                   xlabel=xl, ylabels=yl, light=("control",), phases=phases, xticks=xt)
+             + _plot(panels, runs, labels, "", (out or OUT) / f"rewarm_s{sd}_paper", font=FIG["paper_font"], **kw)
+             + _plot(panels, runs, labels, "", (out or OUT) / f"rewarm_s{sd}_column", figsize=FIG["column_figsize"],
+                     font=FIG["column_font"], **kw)
              if draw else [])
     return {"seed": sd, "runs": {a: r["dir"].name for a, r in runs.items()}, "later_valid": later,
             "labels": labels, "rewarm": {k: rw[k] for k in ("onset_s", "drained_s", "lead_s", "n_onset", "label")},
             "series": panels, "files": [str(p) for p in files]}
 
 
-# The column variant's x label: the long one does not fit 3.4 in; the caption names the shading.
-XL_COLUMN = "seconds from the drop to λ = 1"
 
 
 # ---------------------------------------------------------------- 3. the loop-cut figure

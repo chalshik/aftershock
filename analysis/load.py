@@ -121,7 +121,7 @@ def whole_run_hit_rate(run: dict) -> float:
 
 
 def client_backlog_slope(run: dict) -> float:
-    """Slope (req/s^2) of requests sent but without a first token, per second of the measured window.
+    """Slope (req/s) of requests sent but without a first token, per second of the measured window.
     Client-side stand-in for the queue slope, for runs with no recorder."""
     wl, r = run["cfg"]["workload"], run["requests"]
     grid = np.arange(wl["warmup_s"], wl["duration_s"], 1.0)

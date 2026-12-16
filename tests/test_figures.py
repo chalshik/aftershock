@@ -166,20 +166,35 @@ def test_rewarm_seeds_are_reg27s_and_pinned_in_reg30():
     assert all(s in reg30.REG30["runs"] and s in reg30.REG30["controls"] for s in F.FIG["rewarm_seeds"])
 
 
-def test_rewarm_fig_aligns_both_runs_on_their_own_drop_and_quotes_reg30(monkeypatch):
+def _rewarm_setup(monkeypatch, control_drop):
     burst = {"cfg": {"trigger": {"kind": "burst", "at_s": 900.0, "duration_s": 180.0}}, "dir": Path("b61")}
     ctrl = {"cfg": {}, "dir": Path("c61")}
     monkeypatch.setattr(F, "pick_seed", lambda arms, seeds, seed=None: (61, {"burst": burst, "control": ctrl}, {}))
-    drops = {"b61": (5580.0, 14580.0), "c61": (5500.0, 14500.0)}
-    monkeypatch.setattr(F.confirm, "phases", lambda cfg: {"drop": drops["b61" if cfg is burst["cfg"] else "c61"],
-                                                         "burst_end": 1080.0})
+    drops = {"b61": (5580.0, 14580.0), "c61": control_drop}
+    monkeypatch.setattr(F.confirm, "phases", lambda cfg: {
+        "drop": drops["b61" if cfg is burst["cfg"] else "c61"], "burst_end": 1080.0, "return": (14580.0, 16080.0)})
     t0s = {}
-    monkeypatch.setattr(F, "series", lambda run, t0=None: t0s.setdefault(run["dir"].name, t0))
+    def fake_series(run, t0=None):
+        t0s[run["dir"].name] = t0
+        return pd.DataFrame({"t_rel": [0.0, 120.0], "waiting": [0.0, 3.0]})
+    monkeypatch.setattr(F, "series", fake_series)
     monkeypatch.setattr(F.reg30, "rewarm", lambda run, control=None: {
         "onset_s": 2580.0, "drained_s": 2560.0, "lead_s": -20.0, "n_onset": 9.5, "label": "near_drain"})
+    return t0s
+
+
+def test_rewarm_fig_puts_both_runs_on_the_run_clock_in_minutes_and_quotes_reg30(monkeypatch):
+    t0s = _rewarm_setup(monkeypatch, (5580.0, 14580.0))
     out = F.rewarm_fig(draw=False)
-    assert t0s == {"b61": 5580.0, "c61": 5500.0}            # each run's own drop start
-    assert out["rewarm"]["label"] == "near_drain" and out["rewarm"]["lead_s"] == -20.0 and out["files"] == []
+    assert t0s == {"b61": 0.0, "c61": 0.0}                    # one clock: the runs share their phase times
+    assert list(out["series"]["burst"]["t_rel"]) == [0.0, 2.0]   # minutes
+    assert out["rewarm"]["label"] == "near_drain" and out["rewarm"]["drained_s"] == 2560.0 and out["files"] == []
+
+
+def test_rewarm_fig_refuses_runs_whose_drops_differ(monkeypatch):
+    _rewarm_setup(monkeypatch, (5500.0, 14500.0))
+    with pytest.raises(ValueError, match="drops differ"):
+        F.rewarm_fig(draw=False)
 
 
 def test_plot_draws_with_default_and_explicit_shading(tmp_path):

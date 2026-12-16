@@ -28,7 +28,7 @@ One entry per term: one text definition, its source, and the code that computes 
 - **Other text:** the step 4 sweep used an arrival-based count instead.
 
 ### μ_warm ⚠ more than one computation (E0's warm capacities use the tip rule, below)
-- **Text:** "μ is the highest swept λ whose run is valid, with throughput ≥ 0.95 λ and waiting-queue slope ≤ 0.01 req/s², both over the measured window", with prefix caching on..
+- **Text:** "μ is the highest swept λ whose run is valid, with throughput ≥ 0.95 λ and waiting-queue slope ≤ 0.01 req/s² [sic: the unit is req/s; see Queue slope, units, below], both over the measured window", with prefix caching on..
 - **Code:** `load.capacity` (`load.py:243`), on `load.summarize` rows.
 - **Reference for future sweeps (item 42; code 2026-11-05):** a sweep whose config has a `capacity:` block with `against: planned_rate` is judged against `load.summarize` `planned_rate`, the requests planned in [warm-up, end of arrivals) per second, instead of λ. Read by `tables.capacity_rule` and `tables.sweep_capacity`. Every sweep up to 2026-11-04 has no such block and keeps the 2026-10-30 rule. With `monotone: true`, μ is the highest rate that passes along with every lower swept rate (`load.capacity(monotone=True)`). First used by `configs/l1_base.yaml` (REG-7). **[2026-11-05]** A swept rate with no valid run, after the reruns REG-7 allows, ends the chain like a failing one. The swept rates are the union of `sweep.rates` saved in the parent's runs (`load.capacity(swept_rates=...)` via `tables.sweep_capacity`).
 - **Other text:** "Highest load the server keeps up with when the cache works".
