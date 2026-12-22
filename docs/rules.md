@@ -8,7 +8,7 @@ Code comments and configs cite these rules by letter or number.
 - **B. Evidence tags.** `RUN(run, function)`: computed from a run. `SOURCE(path:symbol)`: vLLM 0.32.0 source. `FILE(path:line)`: a file. `PROBE(path)`: saved output. `DERIVED`: arithmetic shown in place. `BELIEF`: an assumption, not evidence.
 - **C. Decisions.** Changes to the protocol, thresholds, checks, workload or seeds, and marking a run invalid beyond the automatic checks, were the author's decisions and were dated.
 - **D. Log.** Results, corrections and decisions were kept in an append-only log, which is not published.
-- **E. Registrations.** Each test was registered before its runs were read. `analysis/withheld.py` kept the runs sealed until the result was recorded; nothing is sealed in this release.
+- **E. Registrations.** Each test was registered before its runs or, for runs already made, before its analysis. REG-21 and REG-22 are retrospective: their first thresholds were set after results of the same runs had been reported, as their cards say. `analysis/withheld.py` kept the runs sealed until the result was recorded; nothing is sealed in this release.
 - **F. Review.** Each registration and its code were reviewed internally before the runs were made or read. The limit became two rounds; some early registrations took more (see `registrations/README.md`).
 - **G. Feasibility.** Before a set of burst runs, a check on existing or cheap runs that a stuck state was possible, with its pass condition fixed first.
 - **H. Statistics.** Counts are k of n per cell with a one-sided 95 % Clopper–Pearson bound. Cells are not pooled without a stated assumption, and single-seed controls are labelled.
