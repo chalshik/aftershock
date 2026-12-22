@@ -396,7 +396,7 @@ REG22 = {
 
 def batch_runs(batch: int) -> list[dict]:
     """Batch 1: the 13 registered runs, each valid; raises if one is missing or invalid. Batch 2: REG-19's burst runs
-    as `token_work.batch2_runs` gives them (only after REG-19's [RESULT]; one valid run per seed, at least three seeds)."""
+    as `token_work.batch2_runs` gives them (only after REG-19's result; one valid run per seed, at least three seeds)."""
     if batch == 1:
         found = {i: find_runs(i) for i in REG22["runs"]}
         missing = [i for i, v in found.items() if len(v) != 1]

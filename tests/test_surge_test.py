@@ -134,7 +134,7 @@ def test_k4_seal_covers_its_folders_and_no_other():
                     and fnmatch.fnmatchcase(f"20261118-000000_{k4.config_name(sd)}", p)]
     from analysis.load import RUNS
     own = {k4.config_name(sd) for sd in k4.REGISTERED["surge"] + k4.REGISTERED["calm"]}
-    # Matches no earlier folder: every folder the seal matches is one of K4's ten registered runs ([CORR] 2026-11-17:
+    # Matches no earlier folder: every folder the seal matches is one of K4's ten registered runs (correction 2026-11-17:
     # this line asserted that the seal matched no folder at all, true only until K4's first run was copied back).
     assert not [p.name for p in RUNS.glob("*") if fnmatch.fnmatchcase(p.name, seal[0])
                 and p.name.split("_", 1)[1] not in own]

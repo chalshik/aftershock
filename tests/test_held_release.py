@@ -205,7 +205,7 @@ def test_paired_u():
 
 def test_predicted_with_earlier_inputs_under_the_registered_rule():
     """Inputs without out-of-n terms through TR's rule (overload out of n): default_sees 0.453,
-    mixed 0.522, default_blind 0.024. With TR's out-of-n terms: the [REG]'s numbers (tests/test_turn_release_arms.py)."""
+    mixed 0.522, default_blind 0.024. With TR's out-of-n terms: the registration's numbers (tests/test_turn_release_arms.py)."""
     p = A.predicted(pred={**A.AIPERF["prediction"], "unclear": 0.0, "lost": 0.0})
     assert p["seed"] == pytest.approx({S: 0.475, O: 0.025, R: 0.45, P: 0.05})
     o = p["outcome"]
@@ -300,7 +300,7 @@ def test_every_run_folder_matching_the_seal_is_a_registered_d_run(no_result):
 
 def test_seal_lifts_only_on_its_result_heading(no_result, monkeypatch):
     name = "20261124-000000_burst_l1pl350dr_r2.0_w3000_s17"
-    assert W.sealed_by(name) == "TR"                             # the [REG] heading and the body line lift nothing
+    assert W.sealed_by(name) == "TR"                             # the registration heading and the body line lift nothing
     monkeypatch.setenv("AFTERSHOCK_UNSEAL", "TR")
     assert W.sealed_by(name) is None
     monkeypatch.delenv("AFTERSHOCK_UNSEAL")

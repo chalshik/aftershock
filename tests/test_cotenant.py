@@ -48,7 +48,7 @@ def test_sealed_folders_are_skipped(tmp_path, monkeypatch):
     monkeypatch.setattr(cotenant, "RUNS", tmp_path)
     _folder(tmp_path, "20261117-053015_k4_l1pl350cl_r2.2_s133")
     monkeypatch.delenv("AFTERSHOCK_UNSEAL", raising=False)
-    # K4's seal was lifted by its [RESULT] (2026-11-17); hold it here so the test does not depend on the study log
+    # K4's seal was lifted by its result (2026-11-17); hold it here so the test does not depend on the study log
     from analysis import withheld
     monkeypatch.setattr(withheld, "lifted", lambda *a, **k: False)
     assert cotenant.table()["summary"]["folders"] == 0

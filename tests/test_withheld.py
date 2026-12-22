@@ -16,7 +16,7 @@ REG19 = [f"{k}_l1pl350cl_r2.0_w3000_s{s}" for s in (15, 16, 17, 18, 19) for k in
 
 @pytest.fixture
 def no_result(tmp_path, monkeypatch):
-    """A the study log with no [RESULT] of REG-19 or REG-20, and no unseal variable."""
+    """A study log with no result of REG-19 or REG-20, and no unseal variable."""
     d = tmp_path / "decisions.md"
     d.write_text("## 2026-11-11 · [REG] REG-19 (confirmatory)\n- body mentions [RESULT] REG-19 without being a heading\n")
     monkeypatch.setattr(W, "DECISIONS", d)
@@ -101,7 +101,7 @@ def test_recheck_skips_a_sealed_folder(no_result, tmp_path, monkeypatch):
 
 
 def test_the_repo_state_today():
-    """While the study log has no [RESULT] REG-19 heading, REG-19's runs on record are sealed; afterwards they are not."""
+    """While the study log has no result REG-19 heading, REG-19's runs on record are sealed; afterwards they are not."""
     want = None if W.lifted("[RESULT] REG-19") else "REG-19"
     assert W.sealed_by("20261112-135538_burst_l1pl350cl_r2.0_w3000_s17") == want
     assert fnmatch.fnmatchcase("20261112-135538_burst_l1pl350cl_r2.0_w3000_s17", W.SEALS[0][1])

@@ -12,8 +12,7 @@ a series pools runs; an arrow on a y label where one direction is better (↑ hi
 its series' colour only where that colour reaches 4.5:1 contrast on white (`text_color`); otherwise in the text ink.
 
 Role colours stay those the captions name (red: the arm that stays cold; blue: the arm that stays or returns warm;
-orange: the cap of 40; purple: the cap at the control's peak). The set was checked with the dataviz validator
-(`validate_palette.js --mode light --pairs all`, 2026-12-09): lightness, chroma and normal-vision floor pass; the
+orange: the cap of 40; purple: the cap at the control's peak). The set was checked for contrast and colour vision: lightness, chroma and normal-vision floor pass; the
 blue-purple pair is in the CVD 6-8 band, legal with secondary encoding, which every figure has (each arm has its own
 line style and a legend); the orange is below 3:1 contrast, so it is never the only cue either.
 """

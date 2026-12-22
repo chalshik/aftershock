@@ -48,7 +48,7 @@ T4 = {
     "pool_blocks": 6041,       # 96,656 tokens / 16, the pool every default-pool run logged
     "sat_frac": 0.95,          # REG-8's: a row falls behind when throughput < 0.95 x planned (fallback floor too)
     "min_rows": 2,             # REG-8's floor_min_runs (fallback floor too)
-    "seen": {"floor_e1": 1.798, "warm_reg13": 2.4},   # the study log 2026-11-14 [RESULT] E1; REG-13 (seen)
+    "seen": {"floor_e1": 1.798, "warm_reg13": 2.4},   # the study log 2026-11-14 result E1; REG-13 (seen)
     "seal": "[RESULT] T4 (step budget)",
 }
 
@@ -66,7 +66,7 @@ def _order() -> tuple:
 
 T4["order"] = _order()
 
-PREDICTED = {  # BELIEF, registered (ledger row 40); decision DERIVED by hand from the parts, see the [REG]
+PREDICTED = {  # assumption, registered (ledger row 40); decision derived by hand from the parts, see the registration
     "delta": {"neutral": 0.55, "floor_up": 0.40, "floor_down": 0.05},
     "warm": {"warm_same": 0.60, "warm_up": 0.20, "warm_down": 0.20},
     "decision": {"budget_neutral": 0.30, "budget_moves": 0.52, "cell_moves": 0.09, "cell_edge": 0.03,

@@ -12,7 +12,7 @@ The rule: E = the largest of SD["every_s"] with H(E) <= SD["limit"] in every con
 Correction, 2026-11-14: H is not an upper bound. (1) Readmissions of
 preempted requests are not in the exported hit/query counters, so a preempt wipe adds
 nothing to the check's denominator. (2) In preempt mode turn ends are tied to the calls, not at an independent phase;
-ends 0-0.6 s after a call give 0.27-0.33 at E = 2.5 s (PROBE). H is the
+ends 0-0.6 s after a call give 0.27-0.33 at E = 2.5 s (saved output). H is the
 expected hit rate at a uniform phase with no queue wait; queue wait lowers the real rate. The numbers computed stand.
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ from analysis.wipe_gate import WG
 SD = {
     "controls": WG["controls"],     # REG-19's five λ = 2.0 controls at L1 (also rule G's)
     "a": 900.0, "b": 1200.0,        # the span the wipes would cover (at_s 900, span_s 300)
-    "every_s": (5.0, 2.5),          # the mean turn gap; about one turn's service time (BELIEF)
+    "every_s": (5.0, 2.5),          # the mean turn gap; about one turn's service time (assumption)
     "limit": 0.05,                  # half of wipe_max_hit 0.10
 }
 
@@ -86,7 +86,7 @@ def queue_after_last_call(run: dict) -> dict:
     return {"t_last_end": t, "queue": q, "scrapes": int(len(w))}
 
 
-SPAN = {"min_span_c": 1.5}   # REG-25: the floor 1.681 less ≈ 2σ of a 300 s count (DERIVED there)
+SPAN = {"min_span_c": 1.5}   # REG-25: the floor 1.681 less ≈ 2σ of a 300 s count (derived there)
 
 
 def span_readout(run: dict) -> dict:

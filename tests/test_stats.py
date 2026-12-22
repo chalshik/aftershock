@@ -32,7 +32,7 @@ def test_poisson_rate_upper():
 
 
 def test_poisson_rate_upper_large_counts():
-    """exp(-mu) underflows near mu = 745; the bound must keep rising with n (REG-1 [CORR], 2026-11-04)."""
+    """exp(-mu) underflows near mu = 745; the bound must keep rising with n (REG-1 correction, 2026-11-04)."""
     from analysis.stats import poisson_rate_upper
     vals = [poisson_rate_upper(n, 120.0, 0.99) for n in (600, 714, 861, 2000)]
     assert all(b > a for a, b in zip(vals, vals[1:])) and all(v > n / 120 for v, n in zip(vals, (600, 714, 861, 2000)))

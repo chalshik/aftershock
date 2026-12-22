@@ -42,7 +42,7 @@ CONFIGS = REPO / "configs"
 
 SEEDS = (15, 16, 17, 18, 19)   # REG-19's, fixed from the schedule alone (gate.reg19_order); U runs on all five
 P_SEEDS = (15, 17, 19)         # P only where the gate at from_s 1980 separates (chosen 2026-11-23, after the gate;
-                               # PROBE docs/probe/t1_gate/choose_20261123.json): 16 and 18 are unseparable, out of n
+                               # saved output docs/probe/t1_gate/choose_20261123.json): 16 and 18 are unseparable, out of n
 
 
 def _order() -> tuple:
@@ -72,13 +72,13 @@ T1 = {
     "lead_min_s": REG30["lead_min_s"],                # 300 s, REG-30's (drain_bound; the gate's lead)
     # x_hi: the gate's drain rate after t_cap_est, req/s ; not D1's capped spans
     # (2.65-3.01 req/s at caps 29, 29, 26; moved to 22 slots they give 2.65 x 22/29 = 2.01 to 3.01 x 22/26 = 2.55,
-    # DERIVED). Its robustness (DERIVED, ignoring tau): the real drain starts at the re-warm,
+    # derived). Its robustness (derived, ignoring tau): the real drain starts at the re-warm,
     # so lead ~ (L(t_w) - level) / (x - lam); the gate guarantees L0 - level >~ 540 x (3.01 - 2.0) ~ 545, so
     # drain_bound (lead < 300) needs x > lam + 545 / 300 ~ 3.8 req/s, near the closed-loop ceiling 22 / 4.4 ~ 5. A
     # slower true drain leaves the label safe and costs only time or the run (a later from_s, or T1 not proposed).
     "x_hi": 3.01,
     # x_cold: the gate's rate before t_cap_est, req/s: session_cap_test.D1["x_cold"], REG-19's completion rate over W in its five
-    # burst runs, 1.740-1.758 (mean 1.752, DERIVED), rounded to 1.75.
+    # burst runs, 1.740-1.758 (mean 1.752, derived), rounded to 1.75.
     "x_cold": d1.D1["x_cold"],
     "gate_k": 3,                                      # the gate passes at a from_s when >= 3 of 5 seeds separate
     "most": 3,                                        # outcome: a label in >= 3 seeds
@@ -88,19 +88,19 @@ T1 = {
     # Band (from the switch time, on all counted seeds):
     # inside needs both D from from_s and t_d - t_cap from the cap inside the band. band_tol has no derivation: it is
     # arbitrary. When tau and the re-warm lag are small against D, D ~ 1 / (x - lam), so +-15 % on D is about a +-5 %
-    # test on the mean post-cap drain rate: x in [2.88, 3.19] req/s against x_hi 3.01 (DERIVED).
+    # test on the mean post-cap drain rate: x in [2.88, 3.19] req/s against x_hi 3.01 (derived).
     "band_tol": 0.15,
     # the pause invariant (`pause_fault`), D1r's thresholds
     "max_wait_before_s": d1r.D1R["max_wait_before_s"],
     "max_idle_share": d1r.D1R["max_idle_share"],
-    # set once, in the [REG], to the candidate `choose_from_s` gives; None until then
-    "from_s": 1980.0,                                 # the gate, once (PROBE docs/probe/t1_gate/choose_20261123.json)
-    # Prediction (BELIEF inputs; `predicted` and `predicted_band` compute the outcome probabilities). The inputs were
+    # set once, in the registration, to the candidate `choose_from_s` gives; None until then
+    "from_s": 1980.0,                                 # the gate, once (saved output docs/probe/t1_gate/choose_20261123.json)
+    # Prediction (assumed inputs; `predicted` and `predicted_band` compute the outcome probabilities). The inputs were
     # set from 16 of 16 parking-cap rescues, discounted for transfer, and assume t_fit ~ t_cap (2660 and 2653). They
     # were kept when the t_fit rule was changed before registration. Not modelled:
-    #   BELIEF (not set): P(delayed) and P(cold_fit) per seed once waiting is coupled to reuse;
-    #   BELIEF (not set): the mass of warm_before_fit (t_w < t_cap) and ws_never_fit, taken as 0 here;
-    #   BELIEF (not set): P(inside | label) under the band's t_cap clause, which can only lower it.
+    #   assumption (not set): P(delayed) and P(cold_fit) per seed once waiting is coupled to reuse;
+    #   assumption (not set): the mass of warm_before_fit (t_w < t_cap) and ws_never_fit, taken as 0 here;
+    #   assumption (not set): P(inside | label) under the band's t_cap clause, which can only lower it.
     "prediction": {
         "counted": {"prompt_warm": 0.74, "delayed": 0.07, "cold_fit": 0.02, "drain_bound": 0.07, "relapse": 0.02,
                     "unclear": 0.08},
@@ -190,7 +190,7 @@ def resolved(arm: str, seed: int, from_s: float | None = None) -> dict:
 
 def write_configs(arm: str, from_s: float | None = None, configs_dir: Path | None = None) -> list[Path]:
     """Writes the arm's configs as new files (U: all five seeds; P: P_SEEDS); refuses if any exists (a used config is
-    never edited). P only with the switch time the [REG] states."""
+    never edited). P only with the switch time the registration states."""
     d = configs_dir or CONFIGS
     seeds = T1["seeds"] if arm == "U" else T1["p_seeds"]
     texts = [config_text(arm, sd, from_s) for sd in seeds]
@@ -253,7 +253,7 @@ def _intervals(run: dict) -> tuple[np.ndarray, np.ndarray]:
 
 def slots_held(run: dict, t: np.ndarray) -> np.ndarray:
     """Sessions holding a slot at each time t (right-continuous): in service minus paused, from the pause fields.
-    A SECOND computation of "sessions in service" (docs/definitions.md, `slots_held` ⚠): `late_cap_design.in_service` (and
+    A SECOND computation of "sessions in service" (docs/definitions.md, `slots_held`): `late_cap_design.in_service` (and
     `turn_release.sessions_in_service`, `session_cap.max_sessions_in_service`) count a session from admission to its last reply, paused or
     not; this one leaves its pauses out, as harness/loadgen.py SessionCap's `used` does. Equal to `late_cap_design.in_service` on a
     run without pauses. An input to `ws_slot` and so to `t_fit`."""
@@ -378,7 +378,7 @@ def u_fault(run: dict) -> bool:
 
 def reuse_unpaused(run: dict, a: float, b: float) -> float:
     """`loop_links.reuse_in` (with c2's min_turns) over `turn_release.later_turns` whose first token falls in [a, b), leaving out the turn
-    right after a pause (records with `t_paused` set). A second computation of reuse (docs/definitions.md ⚠). On a run
+    right after a pause (records with `t_paused` set). A second computation of reuse (docs/definitions.md). On a run
     without pause fields it equals `turn_release.reuse` only on windows with at least C2["min_turns"] later turns; with fewer it
     is NaN and `turn_release.reuse` is not."""
     from analysis.loop_links import C2, reuse_in
@@ -425,7 +425,7 @@ def pool_tokens(run: dict) -> float:
 def t_fit(run: dict, t_cap_: float | None) -> float | None:
     """The working-set clause alone: t_cap itself if `ws_slot` <= C - cap x
     ws_margin_per_slot at t_cap, else the first grid time >= t_cap at which it holds; None if no such time before
-    duration_s, or if t_cap or C is missing. At L1 22 x 3,968 = 87,296 <= 96,656 - 22 x 256 = 91,024 (DERIVED), so
+    duration_s, or if t_cap or C is missing. At L1 22 x 3,968 = 87,296 <= 96,656 - 22 x 256 = 91,024 (derived), so
     t_fit = t_cap whenever the cap holds; the check stays for a run whose recorded prompts exceed the plan. There is
     no clause on the server's mean waiting: a cold capped server keeps a queue, so that
     clause waited for the re-warm it was meant to time."""
@@ -594,7 +594,7 @@ def outcome(labels: list[str]) -> dict:
 
 
 def predicted(n_seeds: int = len(SEEDS)) -> dict:
-    """Exact over n_seeds seeds drawn independently (BELIEF inputs): out of n with the summed out_of_n
+    """Exact over n_seeds seeds drawn independently (assumed inputs): out of n with the summed out_of_n
     probability, else a counted label from `counted`. Returns the outcome distribution given the gate passes, the
     unconditional no_memory (x p_gate_passes), E[k_prompt_warm], and P(control_failed in >= most seeds) at its own
     per-seed probability alone (0.0012)."""
@@ -614,7 +614,7 @@ def predicted(n_seeds: int = len(SEEDS)) -> dict:
 
 
 def predicted_band(n_seeds: int = len(SEEDS), p_inside: float | None = None) -> dict:
-    """The band's prediction (independent seeds; BELIEF inputs): each seed
+    """The band's prediction (independent seeds; assumed inputs): each seed
     out of n with the summed out_of_n probability, else counted and `inside` with p_inside, the mean of
     `band_inside_given` over `counted` (labels it omits: 0); exact over n_seeds independent seeds, by `band_outcome`'s
     rule (unjudged seeds are not modelled). `p_inside` overrides the mean: a
@@ -636,10 +636,10 @@ def predicted_band(n_seeds: int = len(SEEDS), p_inside: float | None = None) -> 
 
 
 def predicted_after_gate() -> dict:
-    """The prediction once the gate is known: the [REG]'s numbers. Only the P_SEEDS seeds can be
+    """The prediction once the gate is known: the registration's numbers. Only the P_SEEDS seeds can be
     counted (the others are unseparable, out of n, and have no P run), so the outcome and the band are taken exact over
     len(P_SEEDS) seeds, each out of n with the summed out_of_n probability less `unseparable` (the gate has decided it),
-    else as `predicted` / `predicted_band`. Same BELIEF inputs; DERIVED."""
+    else as `predicted` / `predicted_band`. Same assumed inputs; derived."""
     p = T1["prediction"]
     o = {k: v for k, v in p["out_of_n"].items() if k != "unseparable"}
     p_out, n = sum(o.values()), len(T1["p_seeds"])

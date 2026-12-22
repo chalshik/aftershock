@@ -211,7 +211,7 @@ def verdict(run: dict) -> dict:
     if spec.get("kind") == "burst":
         t_start, t = float(spec["at_s"]), float(spec["at_s"] + spec["duration_s"])
     elif len(trig):   # a wipe: baseline before the first successful call, watch from the last (a sustained wipe has
-        ok = trig[trig.success]   # several; the study log 2026-11-14 [DECISION], the verdict of a sustained wipe)
+        ok = trig[trig.success]   # several; the study log 2026-11-14 decision, the verdict of a sustained wipe)
         t_start, t = float(ok.iloc[0].t_start), float(ok.iloc[-1].t_end)
     else:
         t_start = t = float(c["control_t_s"])

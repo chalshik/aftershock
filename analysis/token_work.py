@@ -1,7 +1,7 @@
 """K3, step B, as registered: REG-21. Never writes into runs/.
 
 Question: does the stuck (cold, backlogged) server do the work of the all-miss server? Model F (Valse and Jannesari,
-arXiv 2611.08902 §3; BELIEF as to the model) gives the trapped server one capacity, its all-miss capacity, whatever the
+arXiv 2611.08902 §3; an assumed model) gives the trapped server one capacity, its all-miss capacity, whatever the
 load, and their registered trap rule (their Table 1) asks for an "uncached prefill token rate within ±15% of the
 all-miss rate". In tokens the statement needs no model of the queue.
 
@@ -62,7 +62,7 @@ REG21 = {
                "20261110-182920_burst_l1pl350cl_r2.0_s2", "20261111-101805_burst_l1pl350cl_r2.0_s4",
                "20261111-115409_burst_l1pl350cl_r2.0_s3", "20261111-133019_burst_l1pl350cl_r2.0_s5",
                "20261111-150642_burst_l1pl350cl_r2.0_s6"),
-    "batch2_pattern": "*_burst_l1pl350cl_r2.0_w3000_s1[5-9]",   # REG-19's burst runs, only after REG-19's [RESULT]
+    "batch2_pattern": "*_burst_l1pl350cl_r2.0_w3000_s1[5-9]",   # REG-19's burst runs, only after REG-19's result
     "batch2_seeds": (15, 16, 17, 18, 19),               # in REG-19's run order; batch 2 is a prefix of them
     "batch2_heading": "[RESULT] REG-19",
     "offset_s": 600.0,                                  # W starts 600 s after the burst's end
@@ -340,7 +340,7 @@ def select(runs: list[dict]) -> tuple[list[dict], list[dict]]:
 
 def batch2_runs() -> list[dict]:
     """REG-19's burst runs, one valid run per seed, the seeds a prefix of REG-19's order. Raises before REG-19's
-    [RESULT] is in the study log (the runs are sealed until then and the table would come out empty), on two valid
+    result is in the study log (the runs are sealed until then and the table would come out empty), on two valid
     runs of a seed, on a gap in the seeds, and on fewer than min_runs seeds."""
     if not withheld.lifted(REG21["batch2_heading"]):
         raise RuntimeError("REG-21 batch 2 is computed only after REG-19's [RESULT] is in docs/decisions.md")
@@ -374,7 +374,7 @@ def _judged(runs: list[dict], ref: dict, loads: bool) -> tuple[list[dict], list[
 
 
 def reg21_table(batch: int = 1) -> dict:
-    """REG-21's table. Batch 1 once after the registration is approved; batch 2 once after REG-19's final [RESULT].
+    """REG-21's table. Batch 1 once after the registration is approved; batch 2 once after REG-19's final result.
     The judged values are computed before any reported readout. Reported with batch 2: its median minus batch 1's
     median at the same load (the fixed-load contrast: the same load on other days and with another window)."""
     if batch not in (1, 2):

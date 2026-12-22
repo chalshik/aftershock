@@ -46,9 +46,9 @@ D1R = {
     "x_after": 2.65,                 # req/s after: the lowest post-exit cold-span completion rate of D1's cut seeds
                                      #
     "held_turns": 4.0,               # turns still owed by each of the `cap` sessions left in service when phase A ends
-                                     # (half of 8; BELIEF, a first-order term)
+                                     # (half of 8; assumption, a first-order term)
     "rate_ref": d1.D1["lam"],        # req/s, the planned load the queue's arrivals carry
-    # Prediction only (BELIEF): P(label) per valid established seed.
+    # Prediction only (assumed): P(label) per valid established seed.
     "prediction": {"recovered": 0.30, "recovered_cap_draining": 0.35, "server_only": 0.10, "stuck": 0.08,
                    "rewarming": 0.07, "partial": 0.03, "unclear": 0.07},
     "p_not_established": 0.03,
@@ -66,7 +66,7 @@ def run_pattern(seed: int) -> str:
 
 def d1_cap(seed: int) -> int:
     """D1's cap for the seed, read from D1's committed capped config (written by `session_cap_test.write_configs` from
-    `session_cap_test.cap_values`; [RESULT] D1 caps: 29, 25, 29, 26, 25)."""
+    `session_cap_test.cap_values`; result D1 caps: 29, 25, 29, 26, 25)."""
     raw = yaml.safe_load((CONFIGS / f"{d1.config_name(seed)}.yaml").read_text())
     return int(raw["workload"]["sessions"]["cap"])
 
@@ -271,7 +271,7 @@ def predicted(n: int = 5) -> dict:
 
 
 def empty_time(work_a: float, cap: int, arrivals: np.ndarray, from_s: float, t_end: float, horizon: float) -> dict:
-    """The first-order estimate (prediction only; BELIEF as a model). Phase A: the server at x_cold serves the admitted
+    """The first-order estimate (prediction only; an assumed model). Phase A: the server at x_cold serves the admitted
     sessions' remaining turns (`work_a`) until in service is down to `cap` sessions, each still owing `held_turns`; it
     serves nothing from the cap's queue. Phase B, from `t_a`: the capped server at x_after serves the queue's turns.
     The queue's work arrives at the planned times of the turns of the sessions arriving after the switch (`arrivals`)

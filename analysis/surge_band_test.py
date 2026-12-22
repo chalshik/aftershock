@@ -240,7 +240,7 @@ def outcome(rows: dict[str, list[dict]], positive: dict | None, calm: dict | Non
 
 
 def predicted(p_lo: float = 0.10, p_hi: float = 0.35, n: int = 5, p: dict = OUTCOME) -> dict:
-    """DERIVED from per-run tip probabilities (BELIEF), every run counted (so too_few is 0 here): exact P(outcome)."""
+    """Derived from per-run tip probabilities (assumption), every run counted (so too_few is 0 here): exact P(outcome)."""
     from math import comb
     b = lambda k, q: comb(n, k) * q ** k * (1 - q) ** (n - k)
     out = {"band_warm": 0.0, "mixed": 0.0, "band_tips": 0.0}

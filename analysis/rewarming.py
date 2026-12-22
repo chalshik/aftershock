@@ -1,7 +1,7 @@
 """REG-30 (registrations/reg-30.md): when does later-turn
 reuse come back during the drop of the five long-watch burst runs, and how many sessions are in service then? A
 retrospective reading of runs whose summaries are reported (REG-24's seed 43, REG-27's seeds 61, 68, 72, 79). Never
-writes into runs/, and refuses to compute until the [REG] REG-30 heading is in the study log.
+writes into runs/, and refuses to compute until the registration REG-30 heading is in the study log.
 
 Question. Not loop against owed backlog: both readings need the population link. The reading
 asks whether reuse returns as the sessions in service fall to about what the pool holds (the population link,
@@ -199,7 +199,7 @@ def judge(rows: list[dict], p: dict = REG30) -> dict:
 
 
 def table() -> dict:
-    """REG-30's table, once, after its [REG] heading is in the study log. A pinned run that does not load (or is
+    """REG-30's table, once, after its registration heading is in the study log. A pinned run that does not load (or is
     not valid) is listed under `missing`; the outcome is then judged on the rest with k_support unchanged."""
     if not withheld.lifted(REG30["heading"]):
         raise RuntimeError("REG-30 is computed only after its [REG] heading is in docs/decisions.md")

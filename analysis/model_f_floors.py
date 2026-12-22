@@ -5,7 +5,7 @@ The burst and the turn gaps move a 900 s window away from model F's long-run val
 partly seen before registration. This module therefore replays model F on each run's own schedule (`analysis/modelf_sim.py`) and judges *floors*, not mixes:
   mu_k   the all-miss capacity at which the replay reproduces the run's mean served turn index in W
   mu_X   the all-miss capacity at which the replay reproduces the run's session-turn completion rate in W
-Model F (BELIEF as to the model) has one all-miss capacity for a server, whatever the turn semantics and the load, so:
+Model F (an assumed model) has one all-miss capacity for a server, whatever the turn semantics and the load, so:
   J1  the medians of mu_k by load (2.0, 2.2, 2.4; REG-15 apart) agree;
   J2  mu_k and mu_X agree (the mix and the throughput imply the same floor);
   J3  mu_k agrees with the open-loop cache-off floor 1.681 (REG-8): under model F a saturated open-loop sweep serves
@@ -45,7 +45,7 @@ REG21 = {
                "20261111-115409_burst_l1pl350cl_r2.0_s3", "20261111-133019_burst_l1pl350cl_r2.0_s5",
                "20261111-150642_burst_l1pl350cl_r2.0_s6"),
     "apart": ("20261110-085730_confirm_l1pl350cl_r2.2_s12",),   # REG-15: 3900 s W, its own group in J1
-    # Batch 2, reported separately and only after REG-19's [RESULT]: REG-19's burst runs (not the drift rerun).
+    # Batch 2, reported separately and only after REG-19's result: REG-19's burst runs (not the drift rerun).
     "batch2_pattern": "*_burst_l1pl350cl_r2.0_w3000_s1[5-9]",
     "offset_s": 600.0,          # W starts 600 s after the burst's end (REG-19's counting window starts there too)
     "turns": 8,
@@ -322,7 +322,7 @@ def e1_statistic(cfgs: list[dict], mu: float, cost: tuple[float, float], sat_fra
     """The replay of E1's sweep at all-miss capacity mu (caching off: every request misses from t = 0), read with
     `gate.cold_floor`'s rule without the KV condition (the replay has no KV): throughput = requests completed ok in
     [warm-up, end of arrivals) per second; lam_sat = the lowest rate whose throughput < sat_frac x planned rate; the
-    statistic is the mean throughput at rates >= lam_sat. E1's [REG] may register another statistic; then this
+    statistic is the mean throughput at rates >= lam_sat. E1's registration may register another statistic; then this
     function is replaced before E1 runs, never after."""
     sf = REG8["sat_frac"] if sat_frac is None else sat_frac
     rows = []

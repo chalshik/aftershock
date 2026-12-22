@@ -17,7 +17,7 @@ WG = {
     "lam": 2.0,
     "mu_warm_cl": 2.4,         # REG-13's closed-loop warm capacity, one seed
     "min_control_s": 2400,     # the study's working notes §4
-    "margin": 1.5,             # registered with the gate (BELIEF)
+    "margin": 1.5,             # registered with the gate (assumption)
     "spans_s": (180.0, 300.0, 600.0),
     "bursts": ("20261110-182920_burst_l1pl350cl_r2.0_s2", "20261112-061951_burst_l1pl350cl_r2.0_w3000_s15",
                "20261112-084533_burst_l1pl350cl_r2.0_w3000_s16", "20261112-135538_burst_l1pl350cl_r2.0_w3000_s17",

@@ -12,7 +12,7 @@ Design functions read configs and schedules only (`harness.workload.build_schedu
 The drop is sized by two drain models fixed before any candidate schedule was read:
   - REG-16's request model (`gate.reg16_empty_time`), with REG-15's calibration as REG-16 registered it;
   - a token model (the study's decision tree, K3 row "J1 inside, J2 inside": "The confirmation run's drop is sized from
-    U_off and the mean served prompt"): the cold engine prefills uncached tokens at r x U_off (REG-21's [RESULT]).
+    U_off and the mean served prompt"): the cold engine prefills uncached tokens at r x U_off (REG-21's result).
 Outcome functions read a run only after it is valid and copied; never writes into runs/.
 """
 import math
@@ -52,7 +52,7 @@ REG24 = {
     "cal15": {"owed_at_trigger": 28, "c_watch": 1.758119658119658, "c_drop": 1.6716666666666666,
               "c_watch_min": 1.7283333333333333, "c_drop_min": 1.6366666666666667},
     "c_pessimism": 0.05,       # REG-16's (gate.REG16["c_pessimism"])
-    # the token model: REG-21's [RESULT] (token_work.reference / judge)
+    # the token model: REG-21's result (token_work.reference / judge)
     "u_off": 5164.761212121212,          # uncached tokens per second, REG-8's five saturated cache-off runs
     "r_expected": 1.0209631954979448,    # the λ = 2.0 group's median r
     "u_tol": 0.05,                       # REG-21's J1 tolerance (token_work.REG21["tol_level"]): pessimistic r = 0.95,
@@ -294,7 +294,7 @@ def tilt_scan(seeds=None) -> dict:
 def model_check_reg19() -> list[dict]:
     """Schedule only: the request model's owed backlog (expected and pessimistic) at the start and end of REG-19's
     window W (1680 and 4080 s) on REG-19's five burst configs, to set beside the measured total line that REG-19's
-    [RESULT] reports. No run is read here."""
+    result reports. No run is read here."""
     from harness.workload import build_schedule
     out = []
     for sd in REG24["reg19_seeds"]:

@@ -36,7 +36,7 @@ the cap's queue at the burst's end and at the exit, the planned session starts o
 (`planned_end_rates`), the rewarming or partial seeds whose cap queue ends above its baseline ("possibly stuck",
 `possibly_stuck`), condition 4's levels (`loop_links.levels`), the eviction readout (`loop_links.eviction_readout`), the shock
 (`gate.shock_size`), the baseline pair (`gate.reg19_baseline_pair`), and REG-20's drift rerun once REG-20's own
-[RESULT] has lifted its seal (`drift_readout`).
+result has lifted its seal (`drift_readout`).
 """
 from __future__ import annotations
 
@@ -84,15 +84,15 @@ D1 = {
                                               # new in D1; chosen before any run
     "floor_ol": 1.681,                        # req/s, REG-8's open-loop cache-off floor (window_by_turns.E0["floor_8"]); readout only
     "warm_cl": 2.4,                           # req/s, REG-13's closed-loop warm capacity (window_by_turns.E0["warm_cl_8"]); readout only
-    # REG-20's drift rerun of seed 15 on the new harness (sealed by REG-20): read only once REG-20's [RESULT] has
+    # REG-20's drift rerun of seed 15 on the new harness (sealed by REG-20): read only once REG-20's result has
     # lifted its seal; D1's own command never unseals it. Readout only.
     "drift_pattern": "*_burst_l1pl350cl_r2.0_w3000_s15_drift",
-    # First-order model of the cold state under a cap (`first_order`; prediction only, BELIEF as a model):
+    # First-order model of the cold state under a cap (`first_order`; prediction only, an assumed model):
     "x_cold": 1.75,                           # req/s, REG-19's cold completion rate over W, 1.740-1.758 (FILE)
     "gap_s": 5.0,                             # mean think time, configs/gap5_base.yaml (exponential)
     "kv_per_running": 0.951 / 30.0,           # KV share per running request in the cold state: REG-22 batch 2's end windows
                                               # (KV 0.950-0.952 at N 29.80-30.29, FILE)
-    # Prediction only (BELIEF): P(label) per valid seed, seeds independent.
+    # Prediction only (assumed): P(label) per valid seed, seeds independent.
     # `predicted_matrix` counts the harness_fault belief as unclear (a flagged run stays in n).
     "prediction": {"recovered": 0.60, "recovered_cap_draining": 0.16, "server_only": 0.03, "rewarming": 0.04,
                    "partial": 0.03, "stuck": 0.04, "bad_baseline": 0.04,
@@ -166,7 +166,7 @@ def cap_value(control: dict) -> int:
 
 
 def first_order(cap: int) -> dict:
-    """Prediction only (BELIEF as a model): a cold server saturated at x_cold under a binding cap holds x_cold * gap_s
+    """Prediction only (an assumed model): a cold server saturated at x_cold under a binding cap holds x_cold * gap_s
     sessions in think time (Little's law on that stage), so at most cap - x_cold * gap_s requests are in flight; at the
     cold state's KV per running request that bounds the KV gauge, which counts only blocks held by running requests
 . It does not bound eviction: cached free blocks are evicted about least recently released first
@@ -724,7 +724,7 @@ def outcome(labels: list[str], n_seeds: int | None = None) -> dict:
 
 def predicted_matrix(p: dict | None = None, n: int | None = None) -> dict:
     """Prediction only (reads no run): for n seeds whose labels are drawn independently from `p` (D1["prediction"],
-    BELIEF), the probability of each matrix decision of `outcome`, of `supports` with `below_reg19`, E[k_cut],
+    assumption), the probability of each matrix decision of `outcome`, of `supports` with `below_reg19`, E[k_cut],
     E[k_stuck] and P(k_cut = j); exact, over the multisets of n labels. The harness_fault belief is counted as unclear
     before `outcome` is called, as `row` labels a flagged run."""
     from itertools import combinations_with_replacement
@@ -757,7 +757,7 @@ def onset_split(rows: list[dict]) -> dict:
 
 def drift_readout() -> dict:
     """Reported, never judged: REG-20's drift rerun of seed 15 (closed loop, REG-19's config renamed, on the
-    new harness), only once REG-20's own [RESULT] has lifted its seal. D1's command sets AFTERSHOCK_UNSEAL=D1 only, so a
+    new harness), only once REG-20's own result has lifted its seal. D1's command sets AFTERSHOCK_UNSEAL=D1 only, so a
     folder still sealed by REG-20 is named and not read. The earliest valid run counts."""
     from analysis import withheld
     from analysis.turn_release import cold_backlogged
@@ -788,7 +788,7 @@ def table() -> dict:
     judged: `harness_faults`, the seeds `harness_fault` flags (each counted in n as unclear), and `decision_underlying`,
     the decision `outcome` gives on every row's `label_values["label"]`; `possibly_stuck`, the
     seeds `possibly_stuck` names; `stuck_kv_class`, each stuck seed's KV class. Refuses while any capped folder is
-    sealed (run without AFTERSHOCK_UNSEAL=D1 before the [RESULT]): `find_runs` would skip it, and every seed would read
+    sealed (run without AFTERSHOCK_UNSEAL=D1 before the result): `find_runs` would skip it, and every seed would read
     as not run (the REG-20 pattern-bug lesson)."""
     from analysis import withheld
     sealed = _sealed_capped()

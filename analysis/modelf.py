@@ -1,6 +1,6 @@
 """Model F of Valse and Jannesari (arXiv 2611.08902v1, §3), the published trapped-state model, for K3.
 
-BELIEF as to the model: the equations are read from the paper's §3 (Lemma 1, Theorems 1-2, Corollary 3), not derived
+an assumed model: the equations are read from the paper's §3 (Lemma 1, Theorems 1-2, Corollary 3), not derived
 here. Model F: a fluid FIFO server on which every turn misses; a session of T turns rejoins the queue tail after each
 turn; turn k costs c_k. With G_k = P(T >= k) and the cost-weighted turn mix w_k = c_k G_k / sum_j c_j G_j, the trapped
 state's growth factor z > 1 solves rho * sum_k w_k z^-k = 1, where rho = lambda / lambda_miss and lambda_miss =

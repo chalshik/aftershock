@@ -110,7 +110,7 @@ def test_seal_rows_match_every_o_name_and_no_other(no_result):
 def test_seal_lifts_on_its_own_result_only(no_result, monkeypatch):
     n = _o_names()[0]
     no_result.write_text(no_result.read_text() + "## 2026-11-25 · [RESULT] T1 (rescue, two arms): no_memory\n")
-    assert W.sealed_by(n) == "TR"                               # T1's [RESULT] lifts T1 only
+    assert W.sealed_by(n) == "TR"                               # T1's result lifts T1 only
     assert W.sealed_by(f"20261124-000000_{T.config_name('U', 15)}") is None
     monkeypatch.setenv("AFTERSHOCK_UNSEAL", "T1")
     assert W.sealed_by(n) == "TR"                               # T1's unseal id is not TR's
@@ -230,7 +230,7 @@ def test_outcome_o_reports_k_of_n_with_upper_bounds():
     assert out["cells"]["fail"] == {"k": 0, "n": 4, "upper": cp_upper(0, 4)}
 
 
-# ---------------------------------------------------------------- the U readout (after T1's [RESULT])
+# ---------------------------------------------------------------- the U readout (after T1's result)
 
 def test_u_reading_too_few_and_stack_confounded():
     assert A.u_reading(pairs([(REC, True)] * 2 + [(REC, None)] * 3)) == "too_few"

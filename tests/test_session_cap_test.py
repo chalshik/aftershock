@@ -557,7 +557,7 @@ def test_predicted_matrix_is_the_exact_enumeration():
     with pytest.raises(ValueError):
         D.predicted_matrix({"recovered": 0.5})
     assert D.D1["prediction"]["harness_fault"] == 0.01                  # the belief is kept; only its counting changed
-    # the DERIVED prediction numbers, from D1["prediction"] (BELIEF) alone
+    # the derived prediction numbers, from D1["prediction"] (assumed) alone
     dec = m["decision"]
     assert "too_few" not in dec                                         # a flagged seed stays in n: P(too_few) = 0
     assert {k: round(v, 4) for k, v in dec.items()} == {"supports": 0.7628, "mixed": 0.2364, "refutes": 0.0006,
@@ -843,7 +843,7 @@ def test_two_valid_runs_of_one_seed_the_earliest_counts(monkeypatch):
 
 
 def test_drift_readout_waits_for_reg20s_seal(tmp_path, monkeypatch):
-    """REG-20's drift rerun is named while sealed and read only after REG-20's [RESULT]; D1 never unseals it."""
+    """REG-20's drift rerun is named while sealed and read only after REG-20's result; D1 never unseals it."""
     monkeypatch.setattr(L, "RUNS", tmp_path / "runs")
     (tmp_path / "runs").mkdir()
     d = _seal_env(tmp_path, monkeypatch, ["## 2026-11-13 · [RESULT] REG-19: supports"])

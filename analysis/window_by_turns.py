@@ -14,7 +14,7 @@ Two models, as in REG-21 (`model_f_floors.REG21["costs"]`): proportional (a = 0)
 (a, b) solve two equations, cost(cold mix at 8 turns) = 1 / 1.681 and cost(warm mix at 8 turns) = 1 / 4.047, so it is
 REG-8's two capacities rewritten (0.180 s + 0.135 ms per token). Known blind spot: neither model
 has a KV pool, and at 16 turns each session's live context is about a third larger at the same session count, so the
-closed-loop warm capacity may lose more than either says (BELIEF).
+closed-loop warm capacity may lose more than either says (assumption).
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ import math
 E0 = {
     "floor_8": 1.681,        # req/s, REG-8's open-loop cache-off floor (RUN(REG-8, gate.reg8_zone))
     "warm_best_8": 4.047,    # req/s, REG-8's best cache-on completion rate (M2; RUN(..._pc_on_r4.5, load.summarize))
-    "warm_cl_8": 2.4,        # req/s, REG-13's closed-loop warm capacity by the configs' rule (M2; decisions [RESULT])
+    "warm_cl_8": 2.4,        # req/s, REG-13's closed-loop warm capacity by the configs' rule (M2; decisions result)
     "warm_grid_8": (2.0, 2.4, 2.6, 2.8, 3.0),            # REG-13's rates (configs/sweep_l1pl350cl_pc_on.yaml)
     "warm_grid_16": (2.0, 2.2, 2.4, 2.6, 2.8, 3.0, 3.2),  # E2 (configs/sweep_l1t16pl350cl_pc_on.yaml)
     "floor_rates": (2.0, 2.5, 3.0),   # both floors over these common rates only

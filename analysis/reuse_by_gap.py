@@ -25,7 +25,7 @@ from analysis.turn_release import later_turns
 from analysis.margin import is_burst_request
 
 B1 = {
-    "short_s": 1.0,          # the cold clock: R_M = 0.05 * 96,656 / 5,164.76 = 0.94 s (DERIVED)
+    "short_s": 1.0,          # the cold clock: R_M = 0.05 * 96,656 / 5,164.76 = 0.94 s (derived)
     "long_s": 5.0,           # the mean drawn gap
     "long_max_s": 25.0,      # the warm prediction is flat up to 25 s
     "span_s": 300.0,         # D1's span length

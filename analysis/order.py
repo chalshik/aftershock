@@ -49,7 +49,7 @@ from analysis.load import RUNS, load_run, verdict
 
 ORDER = {
     "registered_after": "20261114-102959",   # UTC run-id stamp YYYYMMDD-HHMM59 of the registration's minute (R8)
-    "max_preempt_frac": 0.01,                # preemptions per request ended ok, origin to watch end (BELIEF of "low")
+    "max_preempt_frac": 0.01,                # preemptions per request ended ok, origin to watch end (assumption of "low")
     "wipe_preempt_pad_s": 10.0,              # a wipe's own preemptions: its t_start to this long after its t_end
     "min_evictions": 20,                     # sampled evictions each window needs for "evicted sooner" to be judged
     "tol_s": 70.0,                           # loop_links.C2 roll_s + step_s: the onset rule's resolution (docstring)

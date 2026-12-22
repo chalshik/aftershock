@@ -44,7 +44,7 @@ TEMPLATE_SEED = 15
 TOL = {"rate_rel": 0.01, "share_abs": 0.01, "time_abs": 1.0, "peak_abs": 1e-9}
 LATE_WINDOW = (T_CUT - 1200.0, T_CUT)     # the verdict's end window [3480, 4080) and its previous [2880, 3480)
 VARIANTS = (None, ("fast", "fast"), ("fast", "miss"), ("miss", "fast"), ("miss", "miss"))   # (burst, control)
-# Prior, set before computing (BELIEF): 10 of 10 counted passes 0.80; one or more cut_sensitive long seeds 0.12; a
+# Prior, set before computing (assumption): 10 of 10 counted passes 0.80; one or more cut_sensitive long seeds 0.12; a
 # long seed failing the rule outright 0.05; the REG-19 check stopping PW 0.03.
 PREDICTED = {"10_of_10": 0.80, "cut_sensitive": 0.12, "fails": 0.05, "check_stops": 0.03}
 
@@ -248,7 +248,7 @@ def _registered() -> bool:
 
 
 def table() -> dict:
-    """The registered computation, once: refuses until the study log holds the [REG] PW heading; the REG-19 check runs
+    """The registered computation, once: refuses until the study log holds the registration PW heading; the REG-19 check runs
     and must pass before any long-watch row is computed."""
     if not _registered():
         raise RuntimeError(f"PW is not registered: decisions.md has no heading '{REG_HEADING}'")

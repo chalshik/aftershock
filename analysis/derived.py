@@ -1,6 +1,6 @@
 """Derived figures quoted in the study log whose original code was never committed.
 
-Each function is the reading of the the study log text that reproduces the published values; the readings,
+Each function is the reading of the study log text that reproduces the published values; the readings,
 and every value that still differs, are logged in the study log (2026-11-04, "Derived figures moved into
 analysis/"). Nothing here feeds `load.verdict`. Never writes into runs/.
 """

@@ -208,7 +208,7 @@ def fig3_accounting() -> dict:
 # ---------------------------------------------------------------- overlap and sessions in service (post hoc, 2026-11-26)
 # E1: does an open-loop follow-up turn overlap its predecessor only after the burst, or in the healthy state too?
 # E3: how many sessions were in service in the open-loop arm at its peak? Defined in the study log 2026-11-26
-# [DECISION] "Two more post-hoc readouts ..." before computed. Post hoc; nothing judged.
+# decision "Two more post-hoc readouts ..." before computed. Post hoc; nothing judged.
 OVERLAP = {"span_s": 300.0,
            "cells": ("open loop, λ 2.0", "open loop, λ 2.5", "open loop, λ 2.73", "open loop, later stack")}
 
@@ -268,7 +268,7 @@ def overlap_table() -> list[dict]:
 
 # ---------------------------------------------------------------- reply duration (post hoc, 2026-11-26)
 # How long does a warm reply take, and is "about 36 s (seven 5 s think gaps and about 1 s of service)" right?
-# Defined in the study log 2026-11-26 [DECISION] "A post-hoc reply-duration readout ..." before computed.
+# Defined in the study log 2026-11-26 decision "A post-hoc reply-duration readout ..." before computed.
 # Post hoc; nothing judged. `stay_margin_s`: a session counts toward the stay only if its first turn was released at
 # least this long before the window's end, so that sessions cut by the window's end or by the schedule's end
 # (duration_s drops planned turns) do not shorten the mean.

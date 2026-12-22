@@ -3,23 +3,23 @@
 One entry per term: one text definition, its source, and the code that computes it. Created 2026-11-04.
 
 - **Which text is given:** where texts differ, the newest wording is given. Older or other wordings are listed under "Other text", not deleted.
-- **⚠ more than one computation:** the term is computed in more than one way, and reported numbers may come from either. **No single one has been chosen yet.**
-- **Rule J (docs/rules.md):** code must match the definition given here. Where it does not, the term is marked ⚠ and the choice between computations is the author's; nothing here picks one.
+- **More than one computation:** the term is computed in more than one way, and reported numbers may come from either. **No single one has been chosen yet.**
+- **Rule J (docs/rules.md):** code must match the definition given here. Where it does not, the heading says so and the choice between computations is the author's; nothing here picks one.
 - Line numbers are as of 2026-11-04. Code paths: `load` = `analysis/load.py`, `derived` = `analysis/derived.py`.
 
 ## Outcome and capacity
 
-### percent fast ⚠ more than one computation
+### percent fast (more than one computation)
 - **Text:** "a request is fast if its first token arrives within 1.0 s of its planned arrival and it finishes ok. Unfinished requests are misses.". It is counted by arrival time: "Each second, take the requests that **arrived** in that second and count how many met the limit.".
 - **Code:**
   - `load.percent_fast` (`load.py:76`): a share for each 1 s arrival bin.
   - `load._level` `"pf"` (`load.py:150`): one share pooled over every request arriving in [a, b). This one feeds `verdict` and `ramp_table`. It counts requests, not bins, and it includes burst requests.
-  - **Closed-loop turns** (REG-11; `workload.sessions.closed_loop`): latency (`ttft`, `e2e` in `load.load_run`) is measured from the release time `t_released` instead of `t_planned`. Both computations above still bin by `t_planned`, so a turn released late, or never, counts in the window of its planned time (REG-11 review, T3). Open-loop runs are unchanged (`t_released` is None).
-  - `gate.pf_by_sent` (added 2026-11-10 for REG-16): one share pooled over the requests **sent** in [a, b), by `t_sent`. Under closed loop a turn is served near its send time, up to 15 min after its planned time, so this computation lines pf up with the scrape-time hit rate. Requests never sent are left out (6.1 % of REG-15's requests; REG-16 review round 2, T3), which leans towards "fast" in a collapse; `gate.window_mix` reports them per window. Used only by REG-16's `cold_windows`, against a baseline pf from `_level`.
+  - **Closed-loop turns** (REG-11; `workload.sessions.closed_loop`): latency (`ttft`, `e2e` in `load.load_run`) is measured from the release time `t_released` instead of `t_planned`. Both computations above still bin by `t_planned`, so a turn released late, or never, counts in the window of its planned time. Open-loop runs are unchanged (`t_released` is None).
+  - `gate.pf_by_sent` (added 2026-11-10 for REG-16): one share pooled over the requests **sent** in [a, b), by `t_sent`. Under closed loop a turn is served near its send time, up to 15 min after its planned time, so this computation lines pf up with the scrape-time hit rate. Requests never sent are left out (6.1 % of REG-15's requests), which leans towards "fast" in a collapse; `gate.window_mix` reports them per window. Used only by REG-16's `cold_windows`, against a baseline pf from `_level`.
 
-### goodput ⚠ two meanings
+### goodput (two meanings)
 - **Text:** "Share of requests that met the speed limit (SLO); the goodput measure from Stage 1".. In this repo it is a synonym of percent fast.
-- **Other meaning:** completions per second, used outside this repo (the author's paper notes; not checkable here, BELIEF). The C1 metric, percent fast or completions/s, is the author's decision.
+- **Other meaning:** completions per second, used outside this repo (the author's paper notes; not checkable here, an assumption). The C1 metric, percent fast or completions/s, is the author's decision.
 - **Code:** none of its own; see percent fast and throughput. **Decided 2026-11-12 (author):** the paper states C1 in hit rate and percent fast, not completions/s. Still write "percent fast" or "completions/s", never "goodput".
 
 ### throughput (completion rate c)
@@ -27,7 +27,7 @@ One entry per term: one text definition, its source, and the code that computes 
 - **Code:** `load.summarize` `"throughput"` (`load.py:98`): ok requests whose `t_end` falls in [warm-up, end of arrivals), divided by that span.
 - **Other text:** the step 4 sweep used an arrival-based count instead.
 
-### μ_warm ⚠ more than one computation (E0's warm capacities use the tip rule, below)
+### μ_warm (more than one computation) (E0's warm capacities use the tip rule, below)
 - **Text:** "μ is the highest swept λ whose run is valid, with throughput ≥ 0.95 λ and waiting-queue slope ≤ 0.01 req/s² [sic: the unit is req/s; see Queue slope, units, below], both over the measured window", with prefix caching on..
 - **Code:** `load.capacity` (`load.py:243`), on `load.summarize` rows.
 - **Reference for future sweeps (item 42; code 2026-11-05):** a sweep whose config has a `capacity:` block with `against: planned_rate` is judged against `load.summarize` `planned_rate`, the requests planned in [warm-up, end of arrivals) per second, instead of λ. Read by `tables.capacity_rule` and `tables.sweep_capacity`. Every sweep up to 2026-11-04 has no such block and keeps the 2026-10-30 rule. With `monotone: true`, μ is the highest rate that passes along with every lower swept rate (`load.capacity(monotone=True)`). First used by `configs/l1_base.yaml` (REG-7). **[2026-11-05]** A swept rate with no valid run, after the reruns REG-7 allows, ends the chain like a failing one. The swept rates are the union of `sweep.rates` saved in the parent's runs (`load.capacity(swept_rates=...)` via `tables.sweep_capacity`).
@@ -82,7 +82,7 @@ One entry per term: one text definition, its source, and the code that computes 
 - **Code:** `load.verdict` (`load.py:197`).
 - **Other text:** "the last 600 s before the wipe"; the 600 s before the trigger's end (the error corrected at `:389`).
 
-### trigger end ⚠ more than one computation (two copies of one rule)
+### trigger end (more than one computation) (two copies of one rule)
 - **Text:** no text definition. Closest: "The baseline ends where the trigger starts; the watch starts where it ends (a successful wipe, a burst, or control_t_s for a control...)" (`analysis/load.py:198-200`).
 - **Code:**
   - `load.verdict` (`load.py:197`): a wipe ends at the `t_end` of the successful call in `trigger.jsonl`; a burst at `at_s + duration_s` (its planned arrivals end, not its backlog); a control at `control_t_s`.
@@ -90,7 +90,7 @@ One entry per term: one text definition, its source, and the code that computes 
 
 ## Server metrics
 
-### hit rate h ⚠ more than one computation
+### hit rate h (more than one computation)
 - **Text:** "Δ`vllm:prefix_cache_hits` ÷ Δ`vllm:prefix_cache_queries`"..
 - **Units (source):** tokens. Readmissions of preempted requests are excluded.
 - **Code:**
@@ -126,12 +126,12 @@ One entry per term: one text definition, its source, and the code that computes 
 - **Text:** "requests planned before t and not completed by t: server waiting and running, plus closed-loop turns not yet released." REG-24.
 - **Code:** `gate.owed_backlog` (`gate.py:1079`), and its vectorized form `long_window.owed_series` (`confirm.py:401`), which `test_owed_series_is_gate_owed_backlog` shows equal.
 
-### emptying ⚠ more than one computation (two copies of one rule)
-- **Text:** "0 waiting at a scrape and for the next 30 s, the 30 s inside the window; a new emptying counts only after the line refilled." REG-19's rule, restated by REG-24 (rule F round 2, DK-O2).
+### emptying (more than one computation) (two copies of one rule)
+- **Text:** "0 waiting at a scrape and for the next 30 s, the 30 s inside the window; a new emptying counts only after the line refilled." REG-19's rule, restated by REG-24.
 - **Code:**
   - `gate.reg19_emptyings` (`gate.py:1857`): relative to the burst's end, over [burst end, end of arrivals).
   - `long_window.emptyings(run, a, b)` (`confirm.py:381`): absolute, over [a, b). On REG-19's window the two are equal (`test_emptyings_are_reg19s_on_reg19s_window`). REG-24 uses [1080, 14580), which leaves out a zero whose hold would cross into the return.
-- **Author:** the two copies are left to the author under rule J; nothing is chosen. Same precedent as "trigger end ⚠".
+- **Author:** the two copies are left to the author under rule J; nothing is chosen. Same precedent as "trigger end".
 
 ### drained (REG-24)
 - **Text:** "the first 10 s grid time in [a, b) at which the total line is at or below its level at the trigger: the token model's event, in requests." REG-24 (draft 4, "For the approval commit").
@@ -201,7 +201,7 @@ The original code, recovered verbatim from session transcripts, is in `analysis/
 
 ### capacity loss
 - **Text:** 1 − c(state) / c_max, the share of the best completion rate a state loses. the study's model notes M2.
-- **Code:** none yet; DERIVED from `load.summarize` throughputs.
+- **Code:** none yet; derived from `load.summarize` throughputs.
 
 ### post-trigger margin
 - **Text:** completions − λ over a span after a trigger's end. Defined with its windows in the registration REG-1, **not yet computed**.
@@ -218,7 +218,7 @@ The original code, recovered verbatim from session transcripts, is in `analysis/
 - **Text:** the largest multiple of 0.5 that is ≤ 0.8 μ_warm and ≥ 1.3 μ_sat,off, stepped down by 0.5 until the cache-on sweep run at the smallest swept rate ≥ λ_test had pooled percent fast ≥ 0.98 at TTFT ≤ 1.0 s, staying ≥ 1.3 μ_sat,off; none if no value fits.
 - **Code:** `gate.zone_check`, `gate.slo_feasible`, `gate.choose_lambda`; driver `gate.reg7_zone`.
 
-### c_b (completion rate in the cold backlog) ⚠ more than one computation
+### c_b (completion rate in the cold backlog) (more than one computation)
 - **Text:** completions per second while requests wait and the sessions' cache is cold, against the planned session rate λp of the same span.
 - **Code:**
   - `gate.burst_backlog` (via `margin.post_trigger_margin`): per fixed span after a burst, with its 99 % Poisson upper bound, against both λ and the span's planned session rate; decides REG-7's gate together with the matched control span (`gate.control_backlog`).
@@ -250,7 +250,7 @@ None has code yet; each gets its code when the run or analysis that uses it is r
 - **Code:** `gate.cold_floor`.
 
 ### margin
-- **Text:** the load divided by the cold floor. L1 at λ = 2.0: 2.0 / 1.681 = 1.19 (DERIVED).
+- **Text:** the load divided by the cold floor. L1 at λ = 2.0: 2.0 / 1.681 = 1.19 (derived).
 - **Code:** none.
 
 ### open-loop turns / closed-loop turns
@@ -275,7 +275,7 @@ None has code yet; each gets its code when the run or analysis that uses it is r
 - **Related, not the same:** the `stuck` verdict (`load.verdict`) also needs percent fast to fall and no sign of recovery, and uses the server hit rate; cold-backlogged needs neither and uses reuse.
 
 ### reuse (prefix reuse of later turns)
-- **Text:** Σ cached tokens (capped at the previous prompt) ÷ Σ previous-turn prompt tokens, over ok later session turns (turn > 0, previous turn present) whose first token falls in the window. A turn's reusable prefix is its previous prompt. Unlike the hit rate it does not fall when the served mix shifts to first turns, which can never hit (REG-20 review, T1). Added 2026-11-12.
+- **Text:** Σ cached tokens (capped at the previous prompt) ÷ Σ previous-turn prompt tokens, over ok later session turns (turn > 0, previous turn present) whose first token falls in the window. A turn's reusable prefix is its previous prompt. Unlike the hit rate it does not fall when the served mix shifts to first turns, which can never hit. Added 2026-11-12.
 - **Code:** `turn_release.reuse`, `turn_release.later_turns`.
 
 ### sessions in service (count)
@@ -300,7 +300,7 @@ None has code yet; each gets its code when the run or analysis that uses it is r
 - **Code:** `token_work.busy_share` on `vllm:num_requests_waiting`; coverage by `load._covered`.
 - **What the gauge counts:** "`vllm:num_requests_waiting` is the scheduler's waiting queues, the deferred requests included; a request in the running set is not counted" FILE.
 
-### condition-4 levels ⚠ (two computations on record; left for the author, rule J) (REG-22)
+### condition-4 levels (two computations on record; left for the author, rule J) (REG-22)
 - **Text:** "in the end window, mean KV ≥ 0.80, mean N ≥ 2 × its baseline mean, maximum N < 256" FILE, the study log 2026-11-13 [REG] REG-22, thresholds of the study log 2026-11-01. A gauge value needs coverage: "scrapes within 10 s of each end of its window and no gap above 10 s (`load._covered`); otherwise the value is missing." FILE
 - **Code:** `loop_links.levels`, every gauge value through `loop_links.gauge`.
 - **Second computation:** REG-15's [RESULT] computed the same three levels over the watch's last 1500 s, not the end window.
@@ -310,7 +310,7 @@ None has code yet; each gets its code when the run or analysis that uses it is r
 - **Text:** "the moment the last burst request ended. Missing if a burst request never ended, ended with an error status, or the run has no burst rows." FILE
 - **Code:** `loop_links.last_burst_end`.
 
-### reuse of later turns, with a minimum of turns ⚠ (two computations) (REG-22)
+### reuse of later turns, with a minimum of turns (two computations) (REG-22)
 - **Text:** "reuse of later turns (cached tokens over the previous prompt, by first token; at least 20 later turns, else missing)" FILE.
 - **Code:** `loop_links.reuse_in` (with its minimum of turns); `turn_release.reuse` (FILE(analysis/turn_release.py:69)), which REG-21 prints, computes the same quantity with no minimum ("reuse (prefix reuse of later turns)", above).
 
@@ -318,7 +318,7 @@ None has code yet; each gets its code when the run or analysis that uses it is r
 - **Text:** the four links over one span, and "a span is judged when it starts at or after the exit." FILE
 - **Code:** `loop_links.links` (one span), `loop_links.sustain` (every span); the label by `loop_links.condition4`.
 
-### session uncached prefill rate ⚠ (three computations) (REG-22)
+### session uncached prefill rate (three computations) (REG-22)
 - **Text:** "session uncached prefill (prompt tokens not served from the cache, session requests only, per second, by first token)" FILE.
 - **Code:** `loop_links.session_uncached_rate`.
 - **Other computations:** `token_work.work_rate` (U of REG-21: the burst's requests too, by first token); `load.rates`'s `recomputed_prefill_tok_s` (from the server's counters, all requests, per scrape interval, FILE(analysis/load.py:75)).
@@ -361,30 +361,30 @@ None has code yet; each gets its code when the run or analysis that uses it is r
 - **Text:** a rescue run is established when it is cold-backlogged (above, K1 readout) on the 300 s before the switch, [1380, 1680) s, against its own baseline window. A run that is not is `not_established`: reported, and left out of n.
 - **Code:** `late_cap_design.established` (`turn_release.cold_backlogged` on `{"base": turn_release.windows(cfg)["base"], "end": late_cap_design.D1R["established"]}`).
 
-### reuse_unpaused ⚠ (a second computation of reuse) (T1)
-- **Text:** reuse of later turns (above, "reuse") with c2's minimum of turns, leaving out the turn right after a pause: Σ min(cached, previous prompt) ÷ Σ previous prompt over ok later session turns whose first token falls in the window and whose record has no `t_paused`; missing (NaN) with fewer than `loop_links.C2["min_turns"]` (20) such turns. On a run without pause fields it equals `turn_release.reuse` only on windows with at least that many later turns; `turn_release.reuse` has no minimum (review A7). Name approved by the author.
+### reuse_unpaused (a second computation of reuse) (T1)
+- **Text:** reuse of later turns (above, "reuse") with c2's minimum of turns, leaving out the turn right after a pause: Σ min(cached, previous prompt) ÷ Σ previous prompt over ok later session turns whose first token falls in the window and whose record has no `t_paused`; missing (NaN) with fewer than `loop_links.C2["min_turns"]` (20) such turns. On a run without pause fields it equals `turn_release.reuse` only on windows with at least that many later turns; `turn_release.reuse` has no minimum. Name approved by the author.
 - **Code:** `pause_cap_test.reuse_unpaused` (`loop_links.reuse_in` over `turn_release.later_turns` filtered on `t_paused`).
 - **Other computations:** `turn_release.reuse` (no minimum, no filter); `loop_links.reuse_in` with `turn_release.later_turns` (the minimum, no filter), which D1, D1r and REG-22 use. Left for the author under rule J.
 
-### slots_held ⚠ (a second computation of "sessions in service") (T1)
-- **Text:** the number of sessions holding a slot of the session cap at time t (right-continuous): a session holds a slot from its admission (else its first send) to its first pause, from each resume to its next pause, and from its last resume (or its admission, if it never paused) to its last reply (to the end of the record if a turn never ended); a session still paused holds none. It is the load generator's `SessionCap.used`, read back from the records. On a run without pauses it equals sessions in service (`late_cap_design.in_service`). In T1 it is an input to `ws_slot`, and so to `t_fit`, not a readout (draft 3 §2, OWNER-CHANGE approved). Name approved by the author (`slots_held` named …).
+### slots_held (a second computation of "sessions in service") (T1)
+- **Text:** the number of sessions holding a slot of the session cap at time t (right-continuous): a session holds a slot from its admission (else its first send) to its first pause, from each resume to its next pause, and from its last resume (or its admission, if it never paused) to its last reply (to the end of the record if a turn never ended); a session still paused holds none. It is the load generator's `SessionCap.used`, read back from the records. On a run without pauses it equals sessions in service (`late_cap_design.in_service`). In T1 it is an input to `ws_slot`, and so to `t_fit`, not a readout. Name approved by the author (`slots_held` named …).
 - **Code:** `pause_cap_test.slots_held`, its spans `pause_cap_test.held_spans`.
 - **Other computations:** `late_cap_design.in_service`, `turn_release.sessions_in_service` (10 s grid mean), `session_cap.max_sessions_in_service`, which count a paused session as in service. Left for the author under rule J.
 
 ### ws_slot (in-slot working set) (T1)
-- **Text:** at time t, Σ over the sessions holding a slot at t (by `slots_held`'s spans) of the `prompt_tokens` of each one's latest turn sent by t; a session holding a slot that has sent nothing yet counts its turn 0's `prompt_tokens_planned`. It is the context each such session needs cached for its next turn, since a turn's reusable prefix is its previous prompt (FILE(analysis/turn_release.py:71)). A sent turn whose `prompt_tokens` is null counts its `prompt_tokens_planned`. Draft 3 §2; draft 4, gap 9.
+- **Text:** at time t, Σ over the sessions holding a slot at t (by `slots_held`'s spans) of the `prompt_tokens` of each one's latest turn sent by t; a session holding a slot that has sent nothing yet counts its turn 0's `prompt_tokens_planned`. It is the context each such session needs cached for its next turn, since a turn's reusable prefix is its previous prompt (FILE(analysis/turn_release.py:71)). A sent turn whose `prompt_tokens` is null counts its `prompt_tokens_planned`.
 - **Code:** `pause_cap_test.ws_slot`.
 
 ### t_cap, t_fit (T1)
-- **Text:** `t_cap` is the first 1 s grid time at or after the switch `from_s` with `slots_held` ≤ the cap (`pause_cap_test.slots_paused`'s `t_at_cap`). `t_fit` is the first 1 s grid time at or after `t_cap` at which `ws_slot` ≤ C − cap × 256 tokens (the working-set clause alone; draft 6, author 2026-11-23, rule F round 2 B1: draft 5's waiting clause timed the re-warm it was meant to precede). At L1 22 × 3,968 = 87,296 ≤ 96,656 − 22 × 256 = 91,024 (DERIVED), so t_fit = t_cap whenever the cap holds. C is the run config's `checks.expected_kv_tokens` (96,656 at L1, which the `kv_capacity` check verifies). Missing (None) when no such time comes before `duration_s`, or when t_cap or C is missing. Draft 3 §2, draft 6.
+- **Text:** `t_cap` is the first 1 s grid time at or after the switch `from_s` with `slots_held` ≤ the cap (`pause_cap_test.slots_paused`'s `t_at_cap`). `t_fit` is the first 1 s grid time at or after `t_cap` at which `ws_slot` ≤ C − cap × 256 tokens (the working-set clause alone; a clause on the waiting queue would time the re-warm it is meant to precede). At L1 22 × 3,968 = 87,296 ≤ 96,656 − 22 × 256 = 91,024 (derived), so t_fit = t_cap whenever the cap holds. C is the run config's `checks.expected_kv_tokens` (96,656 at L1, which the `kv_capacity` check verifies). Missing (None) when no such time comes before `duration_s`, or when t_cap or C is missing.
 - **Code:** `pause_cap_test.t_cap`, `pause_cap_test.t_fit`, `pause_cap_test.pool_tokens`; the constants `T1["cap"]`, `T1["ws_margin_per_slot"]`, `T1["grid_s"]`.
 
 ### drain band: inside, early, late, unjudged; band_inside, band_miss, band_too_few (T1)
-- **Text:** per seed, D_est = `t_d_est` − from_s, with `t_d_est` the gate's fluid line (`pause_cap_test.fluid_drain`) read from the committed probe's row of the seed. D = `t_d` − from_s on P (`pause_cap_test.drained`). *Inside* if |D / D_est − 1| ≤ `band_tol` (computed as |D − D_est| ≤ `band_tol` × D_est, the same for D_est > 0); otherwise *early* (D < D_est) or *late*. With `t_d` = ∞ the seed is *late* if from_s + (1 + `band_tol`) D_est ≤ `duration_s`, else *unjudged*; a D_est ≤ 0 or a `t_d` of None is *unjudged*. Judged seeds: the counted ones (labels 5–11) less the unjudged, n_band of them. `band_inside` if k_inside ≥ `most`; `band_miss` if n_band ≥ `most` and k_inside < `most`; `band_too_few` otherwise. Author 2026-11-22: origin from_s, all counted seeds. Draft 5 §Band.
+- **Text:** per seed, D_est = `t_d_est` − from_s, with `t_d_est` the gate's fluid line (`pause_cap_test.fluid_drain`) read from the committed probe's row of the seed. D = `t_d` − from_s on P (`pause_cap_test.drained`). *Inside* if |D / D_est − 1| ≤ `band_tol` (computed as |D − D_est| ≤ `band_tol` × D_est, the same for D_est > 0); otherwise *early* (D < D_est) or *late*. With `t_d` = ∞ the seed is *late* if from_s + (1 + `band_tol`) D_est ≤ `duration_s`, else *unjudged*; a D_est ≤ 0 or a `t_d` of None is *unjudged*. Judged seeds: the counted ones (labels 5–11) less the unjudged, n_band of them. `band_inside` if k_inside ≥ `most`; `band_miss` if n_band ≥ `most` and k_inside < `most`; `band_too_few` otherwise. Author 2026-11-22: origin from_s, all counted seeds.
 - **Code:** `pause_cap_test.drain_band`, `pause_cap_test.band_outcome`; the constants `T1["band_tol"]`, `T1["most"]`.
 
 ### U's end window (T1; a readout)
-- **Text:** over every seed with a valid U run, no `u_fault` and U baseline pf ≥ `min_baseline_pf`, whatever P's label: k = the U runs `turn_release.cold_backlogged` on their end window [3480, 4080) (`turn_release.windows`) against their own baseline; a None is listed and left out of n. Reported with each U run's `env.json` `platform` beside those of K1 arm A's open runs (`turn_release.open_pattern(2.0, s)`, REG-20's seeds) and D1's counted capped runs (`session_cap_test.capped_run`). Never judged. Draft 5 §U's end window.
+- **Text:** over every seed with a valid U run, no `u_fault` and U baseline pf ≥ `min_baseline_pf`, whatever P's label: k = the U runs `turn_release.cold_backlogged` on their end window [3480, 4080) (`turn_release.windows`) against their own baseline; a None is listed and left out of n. Reported with each U run's `env.json` `platform` beside those of K1 arm A's open runs (`turn_release.open_pattern(2.0, s)`, REG-20's seeds) and D1's counted capped runs (`session_cap_test.capped_run`). Never judged.
 - **Code:** `pause_cap_test.u_end_readout`, `pause_cap_test.reference_platforms`.
 
 ### surge arm, calm arm, crossing, marginal seed (K4)
@@ -432,7 +432,7 @@ Not pre-specified; nothing below judges a run. Cells, runs and windows are `comm
 - **Text:** *from the scheduled time*: over requests planned in the window, t_first_token − t_planned. *From the release time*: over requests released in the window, t_first_token − the release time (`t_released` under a rule that records it; t_planned under open loop, which releases at the planned time; a turn never released is in no release window). No first token by the run's end = inf, a miss. p50, p95 and p99 by nearest rank.
 - **Code:** `latency_tables.latency`, `latency_tables.release_time`, `latency_tables.nearest_rank`. Differs from `load.load_run`'s `ttft`, which uses one origin per rule (`t_released`, else `t_planned`) and is summarized with pandas' interpolating quantile over finite values.
 
-### goodput (post hoc, this readout only) ⚠ the repo's earlier "goodput" is percent fast (above)
+### goodput (post hoc, this readout only) the repo's earlier "goodput" is percent fast (above)
 - **Text:** requests of a latency population (above) that finished ok with TTFT ≤ `slo.ttft_s` (1.0 s), per second of the window. Named "goodput" in the papers for the load-testing audience, always with this definition beside it.
 - **Code:** `latency_tables.latency` `goodput` (and `fast_share`, the same count over the population).
 
@@ -444,6 +444,6 @@ Not pre-specified; nothing below judges a run. Cells, runs and windows are `comm
 - **Text:** at time t, session requests (burst requests excluded) planned before t and not finished by t. It reads the schedule only, which is the same under every release rule on one seed. Exact split: `at_client` (planned, not yet sent) + `at_server` (sent, not finished). With burst requests included it is `gate.owed_backlog` (the "total line", above).
 - **Code:** `latency_tables.planned_backlog`, `latency_tables.backlog_mean`.
 
-### reply duration, release overlap and session stay (post hoc; full-paper review 2026-11-26, point 1)
+### reply duration, release overlap and session stay (post hoc, 2026-11-26)
 - **Text:** *reply duration*: for a session request (burst excluded) that finished ok, t_end − its release time (as above), over requests released in the window: the send lag, the server-queue wait, prefill and the decode of the 128 output tokens. *Release overlap*: of those that are not their session's last turn, the share whose next turn was released before they ended. *Implied overlap*: the mean of 1 − exp(−D / g) over the same turns, g the configured mean think gap (exponential gaps only): the share expected under open release if a gap is independent of the previous reply's duration D. *Session stay*: for sessions with all turns present and ok and the first turn released in [window start, window end − `latency_tables.REPLY["stay_margin_s"]`), the last turn's t_end minus the first turn's release. Not the same as `reuse_by_idle_age.bucket`'s "held" (first token before the previous turn's end), which the papers' 0.39–0.42 uses.
 - **Code:** `latency_tables.reply_profile`, `latency_tables.reply_table`.

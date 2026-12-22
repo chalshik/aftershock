@@ -20,11 +20,11 @@ import math
 import sys
 
 REG25 = {
-    "control": "20261115-141357_stage2_control_l1pl350cl_r2.0_s44",   # the study log 2026-11-15 [OPS] REG-25: the queue ended
+    "control": "20261115-141357_stage2_control_l1pl350cl_r2.0_s44",   # the study log 2026-11-15 operations entry REG-25: the queue ended
     "wipe": "20261115-193119_swipe_l1pl350cl_r2.0_s44",
-    "q_300": 67.0,          # the [REG]'s feasibility, Q_300
+    "q_300": 67.0,          # the registration's feasibility, Q_300
     "q_15": 45.3,           # 1.5 Q*, same source
-    "natural_s": 10.0,      # the [REG]: "the rise over the 10 s before the first call is given as the natural rate"
+    "natural_s": 10.0,      # the registration: "the rise over the 10 s before the first call is given as the natural rate"
 }
 PREEMPT = "vllm:num_preemptions_total"
 RUNNING = "vllm:num_requests_running"
@@ -61,7 +61,7 @@ def a21(run: dict) -> dict:
             "natural_rise": lo - pre, "counter_down": False}
 
 
-COURSE = {"bin_s": 30.0}   # exploratory, added after the [REG]'s numbers were seen; it judges nothing
+COURSE = {"bin_s": 30.0}   # exploratory, added after the registration's numbers were seen; it judges nothing
 
 
 def preempt_course(run: dict) -> list[dict]:
@@ -82,7 +82,7 @@ def preempt_course(run: dict) -> list[dict]:
 
 
 def outcome(wipe: str, control: str, span_c: float, owed_rise: float) -> dict:
-    """The [REG]'s table "What each outcome decides", by the two runs' verdicts ('invalid' for an invalid run)."""
+    """The registration's table "What each outcome decides", by the two runs' verdicts ('invalid' for an invalid run)."""
     from analysis.wipe_design import SPAN
     healthy = ("recovered", "slow_drain")
     if wipe == "invalid":

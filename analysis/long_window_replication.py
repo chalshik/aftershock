@@ -8,7 +8,7 @@ both are always made, and `long_window.pair_outcome` still gives `control_not_wa
 pair's label is the one REG-24's map gives.
 
 The seeds come from a rule committed before any candidate schedule was computed (`fd6a10e`), run once
-(PROBE(docs/probe/reg27_draft/picks_fd6a10e_20261117T1954Z.txt)); `picks` re-runs it as a test.
+(saved output docs/probe/reg27_draft/picks_fd6a10e_20261117T1954Z.txt); `picks` re-runs it as a test.
 
 The count (`count`): over the four new seeds, a pair counts only beside a `control_warm` control
 (whatever its burst label: with no `step`, a burst run can follow a control that is not warm, and REG-24's
@@ -130,7 +130,7 @@ def table() -> dict:
     analysis.long_window_replication reg27`; it raises while any of its folders is still sealed. First the labels: per new seed
     `long_window.table(seed)` (pair and control labels, both runs' tables, baseline pair), then the count and outcome over
     the new seeds. Then the readouts, each guarded: the tilt, the K4 surge flag, whether `after_empty`'s control
-    reference is a warm control, the order test's line on the burst run (the order clause's [REG] names REG-24's and
+    reference is a warm control, the order test's line on the burst run (the order clause's registration names REG-24's and
     D1's runs only), and the pooled readout with seed 43 (REG-24's table)."""
     sealed = _sealed_present()
     if sealed:

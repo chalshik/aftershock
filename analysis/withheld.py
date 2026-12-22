@@ -1,6 +1,6 @@
 """Run folders whose outcome a pending registration withholds (rule 7, rule A5).
 
-A run is sealed from the moment its folder exists until the study log holds the [RESULT] heading of the
+A run is sealed from the moment its folder exists until the study log holds the result heading of the
 registration that owns it. While sealed, `load.load_run` refuses it, and `load.find_runs`, `recheck.recheck`,
 `tables.arrival_table` and `engine_config.scan` skip it and say so on stderr. Nothing here reads a run folder.
 
@@ -38,7 +38,7 @@ SEALS: tuple[tuple[str, str, str], ...] = (
     ("D1b", "*_burst_l1pl350cl_r2.0_w3000_s1[5-7]_cap40", "[RESULT] D1b (C2, cap above the cold batch)"),
     ("T1", "*_burst_l1pl350cl_r2.0_w3000_s1[5-9]_t1p", "[RESULT] T1 (rescue, two arms)"),           # arm P
     ("T1", "*_burst_l1pl350cl_r2.0_w3000_s1[5-9]_t1u",          "[RESULT] T1 (rescue, two arms)"),  # arm U
-    # TR, three turn-release arms in one queue after T1's, one [RESULT]:
+    # TR, three turn-release arms in one queue after T1's, one result:
     # arm O (analysis/open_release_repeat.py): REG-20 arm A's open-loop runs renamed `_t1o`, bursts and their conditional controls
     ("TR", "*_burst_l1pl350ol_r2.0_w3000_s1[5-9]_t1o", "[RESULT] TR (three turn-release arms)"),
     ("TR", "*_stage2_control_l1pl350ol_r2.0_w3000_s1[5-9]_t1o", "[RESULT] TR (three turn-release arms)"),
@@ -78,7 +78,7 @@ class WithheldError(RuntimeError):
 
 def lifted(heading_text: str, decisions: Path | None = None) -> bool:
     """True once the study log has a heading that IS that result: `## <date> · <heading_text>` with no digit after it.
-    A heading that only quotes the text (a [CORR], a [REG] naming the result it waits for) or names another
+    A heading that only quotes the text (a correction, a registration naming the result it waits for) or names another
     registration ("[RESULT] REG-190") lifts nothing."""
     p = decisions or DECISIONS
     if p is None:                      # no log: the public release, finished (log_path)

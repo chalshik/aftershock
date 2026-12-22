@@ -26,7 +26,7 @@ def test_constants_match_the_registration():
     assert (t["x_hi"], t["x_cold"], t["gate_k"], t["most"], t["ws_margin_per_slot"]) == (3.01, 1.75, 3, 3, 256)
     from analysis.rewarming import REG30
     assert t["lead_min_s"] == REG30["lead_min_s"] and t["seeds"] == (15, 16, 17, 18, 19)
-    assert t["from_s"] == 1980.0                                      # set in the [REG], from the gate (once)
+    assert t["from_s"] == 1980.0                                      # set in the registration, from the gate (once)
     assert t["p_seeds"] == (15, 17, 19)                               # P where the gate separates
     assert T.hold_s() == 240.0 and T.cold_fit_by(4080.0) == 4080.0 - 480.0
     assert t["band_tol"] == 0.15                                      # Band
@@ -178,7 +178,7 @@ def test_seal_covers_every_t1_run_and_matches_no_other_registrations_names():
 
 def test_which_broad_globs_take_in_t1_folders_once_the_seal_lifts():
     """As D1's test: `gate.SURGE["pattern"]` and k3's batch-1 glob match T1's names; the seal keeps them out until
-    [RESULT] T1. Not a pattern that selects a registration's runs by name."""
+    result T1. Not a pattern that selects a registration's runs by name."""
     from analysis import gate
     for n in _names("U") + _names("P"):
         assert fnmatch.fnmatchcase(n, gate.SURGE["pattern"]) and fnmatch.fnmatchcase(n, "*_l1pl350cl_*")
@@ -197,7 +197,7 @@ def test_only_its_result_lifts_it(tmp_path, monkeypatch):
 
 def test_table_refuses_without_from_s_and_while_sealed(tmp_path, monkeypatch):
     import analysis.load as L
-    monkeypatch.setitem(T.T1, "from_s", None)                       # the code base before the [REG]
+    monkeypatch.setitem(T.T1, "from_s", None)                       # the code base before the registration
     with pytest.raises(ValueError):
         T.table()
     (tmp_path / _names("U")[0]).mkdir()
@@ -1089,12 +1089,12 @@ def test_table_prints_the_band_and_the_u_readout(table_env, monkeypatch):
 
 
 def test_predicted_after_gate_is_the_regs_numbers():
-    """The [REG]'s prediction: three judgeable seeds, unseparable no longer drawn. Pinned to the
-    values the [REG] states; the failure control is predicted()'s own five-seed numbers, which must differ."""
+    """The registration's prediction: three judgeable seeds, unseparable no longer drawn. Pinned to the
+    values the registration states; the failure control is predicted()'s own five-seed numbers, which must differ."""
     a = T.predicted_after_gate()
     assert a["n_judgeable"] == 3 and abs(a["p_out_other"] - 0.12) < 1e-12
     got = {k: round(v, 3) for k, v in a["outcome"].items()}
     assert got == {"too_few": 0.319, "no_memory": 0.276, "memory": 0.0, "drain_bound": 0.0, "mixed": 0.405}
     assert abs(sum(a["outcome"].values()) - 1) < 1e-9 and abs(sum(a["band"].values()) - 1) < 1e-9
     assert round(a["band"]["band_inside"], 3) == 0.028
-    assert round(T.predicted()["given_gate"]["no_memory"], 3) == 0.642        # five seeds: not the [REG]'s number
+    assert round(T.predicted()["given_gate"]["no_memory"], 3) == 0.642        # five seeds: not the registration's number

@@ -1,4 +1,4 @@
-"""Model F replayed on one run's own schedule (REG-21). BELIEF as to the model.
+"""Model F replayed on one run's own schedule (REG-21). an assumed model.
 
 The long-run values of `analysis/modelf.py` describe the self-similar regime that a trap reaches after many cycles;
 a 900 s window that ends 1500 s after a burst is not there yet, and the turn gaps and the burst's size move it

@@ -1,4 +1,4 @@
-"""K3b (registrations/k3b.md): model F (Valse and Jannesari, arXiv 2611.08902 §3; BELIEF as
+"""K3b (registrations/k3b.md): model F (Valse and Jannesari, arXiv 2611.08902 §3; assumption as
 to the model) predicted before the data, on K4's runs that tip and stay cold. K3's first test written before its runs
 were read: K4's ten runs are sealed until "[RESULT] K4 (the warm state ends at a surge)" and this module reads them
 only after that heading exists. It never sets AFTERSHOCK_UNSEAL.
@@ -44,7 +44,7 @@ K3B = {
     "mu_off": 1.681,            # req/s, REG-8's open-loop cache-off floor (REG21["mu_off"])
     "mu_alt": 1.798,            # req/s, E1's closed-loop cache-off floor; reported only
     "turns": 8,
-    "mean_prompt": 3072.0,      # DERIVED: mean of modelf.l1_prompts(8) = 2176 + 256 x 3.5
+    "mean_prompt": 3072.0,      # derived: mean of modelf.l1_prompts(8) = 2176 + 256 x 3.5
     "offset_s": 300.0,          # W starts this long after the onset
     "offset_alt_s": 600.0,      # REG-21's offset; a second W, reported only
     "min_w_s": 300.0,
@@ -72,7 +72,7 @@ def predict(lam: float, mu: float | None = None) -> dict:
 
 def predictions_grid(lams=(1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6)) -> dict:
     """The predictions as a table over lam, from the model alone (no run is read): the probe committed before K4's
-    [RESULT]."""
+    result."""
     return {str(mu): {str(l): predict(l, mu) for l in lams} for mu in (K3B["mu_off"], K3B["mu_alt"])}
 
 

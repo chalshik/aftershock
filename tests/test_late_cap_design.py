@@ -20,7 +20,7 @@ def test_rescue_config_is_d1s_capped_config_with_the_switch_alone():
         assert D._diff_keys(D._burst_cfg(sd), k) == ["name", "workload.sessions.cap", "workload.sessions.cap_from_s"]
         assert k["workload"]["sessions"]["cap_from_s"] == 1680 and k["workload"]["sessions"]["cap"] == cap
         assert k["seed"] == sd and k["workload"]["duration_s"] == D.D1["duration_s"]
-    assert [R.d1_cap(s) for s in R.D1R["seeds"]] == [29, 25, 29, 26, 25]     # [RESULT] D1's caps
+    assert [R.d1_cap(s) for s in R.D1R["seeds"]] == [29, 25, 29, 26, 25]     # result D1's caps
 
 
 def test_the_rescue_schedule_is_reg19s_and_d1s_row_for_row():

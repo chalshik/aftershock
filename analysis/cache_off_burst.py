@@ -51,7 +51,7 @@ T2 = {
     "reg19": {"burst": "burst_l1pl350cl_r2.0_w3000_s{}", "control": "stage2_control_l1pl350cl_r2.0_w3000_s{}",
               "seeds": (15, 16, 17, 18, 19)},
 }
-PREDICTED = {  # BELIEF, registered (ledger row 41); outcome by hand in the [REG], 0.97 validity per run assumed
+PREDICTED = {  # assumption, registered (ledger row 41); outcome by hand in the registration, 0.97 validity per run assumed
     "per_burst": {"drained": 0.93, "unclear": 0.03, "draining": 0.02, "relapse": 0.005, "slow": 0.015},
     "per_twin": {"drained": 0.95},
     "outcome": {"drains": 0.79, "mixed": 0.135, "slow_found": 0.045, "too_few": 0.03},   # T2-R2-6

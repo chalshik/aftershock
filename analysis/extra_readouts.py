@@ -53,7 +53,7 @@ def _binom_cdf_log(k: int, n: int, p: float) -> float:
 
 def cp_upper(k: int, n: int, conf: float = 0.95) -> float:
     """The one-sided Clopper-Pearson upper bound of analysis.stats.cp_upper, the same bisection on the same CDF, for
-    any n: stats' float sum overflows above n of about 1000 (REG-31's calm scan has n = 2000; [CORR] 2026-11-22).
+    any n: stats' float sum overflows above n of about 1000 (REG-31's calm scan has n = 2000; correction 2026-11-22).
     For n <= 200 it returns stats' value (tests/test_extra_readouts.py checks the two agree)."""
     if n <= 200:
         return _cp_upper_exact(k, n, conf)
@@ -97,7 +97,7 @@ REG31 = {
     "batch_level": 22,                                       # B3's gate: REG-19's controls' highest running batch
     "lead_s": 30.0,                                          # = early_warning.K5["min_lead_s"]
     "k5_events": ("20261109-102614_stage2_control_l1pl350cl_r2.4_s4",   # REG-23's six events (the study log
-                  "20261109-120308_stage2_control_l1pl350cl_r2.4_s5",   # 2026-11-14 [RESULT] REG-23); a cross-check
+                  "20261109-120308_stage2_control_l1pl350cl_r2.4_s5",   # 2026-11-14 result REG-23); a cross-check
                   "20261109-193526_sweep_l1pl350cl_pc_on_r2.6",         # of early_warning.candidates() + early_warning.event
                   "20261109-195349_sweep_l1pl350cl_pc_on_r2.8",
                   "20261109-201246_sweep_l1pl350cl_pc_on_r3",

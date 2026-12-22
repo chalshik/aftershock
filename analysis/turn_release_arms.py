@@ -4,7 +4,7 @@ Arm O (`analysis/open_release_repeat.py`): REG-20 arm A rerun at λ = 2.0, seeds
 (`analysis/held_release.py`): REG-19's burst runs with AIPerf's default release (`max_planned`). Arm H, here: REG-20 arm
 A's open-loop burst runs at λ = TR["h_lam"] = 2.73, the burst unchanged (as REG-20 arm B at 2.5), seeds 15-19, each with
 its own same-schedule no-burst control, always run. Every burst run of every arm has its control, always run, in one
-launcher plan (`plan`), so no label is read before TR's [RESULT].
+launcher plan (`plan`), so no label is read before TR's result.
 
 H per seed (`h_seed`), first match:
   not_run / lost_open      no valid burst run (lost after TR["max_attempts"] invalid attempts: counted, cold);
@@ -21,7 +21,7 @@ allowed but not counted toward it); mixed.
 Joint (`joint`), O and H, a summary line only, never judged and with no consequence of its own:
 lead_fails (O lead_fails or H headroom_explains); lead_holds (O replicates and H headroom_excluded); lead_unsettled.
 
-Nothing here reads a run folder except through `k1.find_runs` (sealed folders are skipped until TR's [RESULT]).
+Nothing here reads a run folder except through `k1.find_runs` (sealed folders are skipped until TR's result).
 """
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ TR = {
     "id": "TR",
     "seal": "[RESULT] TR (three turn-release arms)",
     "seeds": t1.SEEDS,                         # 15-19, as arms O and D (REG-19's seeds)
-    # DERIVED: 2.0 x 3.0 / 2.2 = 2.727, rounded to 2.73: the closed arm's λ over its warm capacity (2.0 / 2.2, T4's
+    # derived: 2.0 x 3.0 / 2.2 = 2.727, rounded to 2.73: the closed arm's λ over its warm capacity (2.0 / 2.2, T4's
     # closed-loop warm capacity) applied to the open-loop warm capacity 3.0
     # (μ_warm; one seed, 0.5 steps: the true value lies in [3.0, 3.5)).
     # Chosen 2026-11-23, before any TR run.
@@ -56,14 +56,14 @@ TR = {
     "fail_k": k1.REG20["refute_k"],            # 3: as O's lead_fails, REG-20's refutation count
     "h_seeds": 5,                              # chosen before any TR run
     "wait_min": 110,                           # T1's plan: a 4080 s run plus start-up and copy-back
-    "run_h": 1.25,                             # GPU h per run, T1's [REG] cost (FILE the study log:24955; the
-                                               # [REG] heading is :24850)
-    "gb_per_run": 0.239,                       # DERIVED: T1's pre-launch free disk 12,430,552 (P-15) -> 10,755,812 kB
+    "run_h": 1.25,                             # GPU h per run, T1's registration cost (FILE the study log:24955; the
+                                               # registration heading is :24850)
+    "gb_per_run": 0.239,                       # derived: T1's pre-launch free disk 12,430,552 (P-15) -> 10,755,812 kB
                                                # (U-19) over 7 runs
-    "free_after_t1_kb": 10516563,              # DERIVED: 10,755,812 - 239,249 (U-19's own run)
+    "free_after_t1_kb": 10516563,              # derived: 10,755,812 - 239,249 (U-19's own run)
     "unstable_k": 3,                           # cell_unstable: >= 3 of 5 seeds with a cold or partial control
     "burst_rate": 2.4, "burst_s": 180.0,       # the trigger, inherited (FILE configs/burst_l1pl350cl_r2.0_w3000_s15.yaml)
-    # H's per-seed prediction (BELIEF inputs; outcome DERIVED by `predicted_h`)
+    # H's per-seed prediction (assumed inputs; outcome derived by `predicted_h`)
     "h_prediction": {
         # out of n through the control: cold or not recovered at 2.73 = 0.91 of a one-seed warm capacity. A28: warm
         # capacity follows the draw's surges (11 of 12 sweep runs); K4: closed-loop schedules with a 120 s peak >= 3.4
@@ -142,7 +142,7 @@ def check_config(run: dict | None, kind: str, seed: int) -> None:
 
 
 def drain_margin(capacity: float = 3.0, outstanding: float | None = None) -> dict:
-    """DERIVED, a check of the inherited windows at 2.73: the burst on top of 2.73 leaves about
+    """derived, a check of the inherited windows at 2.73: the burst on top of 2.73 leaves about
     (λ + burst rate - capacity) x 180 s outstanding (383 at capacity 3.0, not arm A's 238), cleared at capacity - λ,
     against the 2400 s from the burst's end (1080 s) to the end window (3480 s). 1419 s at 3.0; at a per-seed capacity
     of 2.9, 401 / 0.17 = 2361 s: the drain is not assured at capacity <= 2.9, and a slow drain reads `partial_open`
@@ -263,7 +263,7 @@ def predicted_h(p: dict | None = None, n_seeds: int | None = None) -> dict:
 
 def predicted() -> dict:
     """O (`open_release_repeat.predicted`), H at 5 seeds and at 3, D (`held_release.predicted`), and the joint summary line with O and H
-    independent (BELIEF: they share the stack, the day and the seeds). Every number in the [REG]'s Prediction section is printed by `python -m analysis.turn_release_arms predicted`."""
+    independent (assumption: they share the stack, the day and the seeds). Every number in the registration's Prediction section is printed by `python -m analysis.turn_release_arms predicted`."""
     o = armo.predicted()
     h5, h3 = predicted_h(n_seeds=5), predicted_h(n_seeds=3)
     j = dict.fromkeys(JOINT, 0.0)
@@ -305,7 +305,7 @@ def queue() -> list[dict]:
 
 
 def plan() -> dict:
-    """The launcher plan: T1's format and checks, after T1's gate and [RESULT] headings and with T1's queue lock."""
+    """The launcher plan: T1's format and checks, after T1's gate and result headings and with T1's queue lock."""
     t1p = json.loads((REPO / "docs/probe/t1_ops/plan.json").read_text())
     return {
         "id": "TR",

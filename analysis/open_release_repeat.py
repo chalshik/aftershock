@@ -1,11 +1,11 @@
 """TR arm O (registrations/tr.md):
 REG-20 arm A's open-loop burst runs at λ = 2.0 on seeds 15-19, rerun under a new name (`..._t1o`) in TR's queue, which
-starts after T1's queue and its [RESULT], on the same stack (kernel 6.8.0-149, driver and kernel packages on hold since
+starts after T1's queue and its result, on the same stack (kernel 6.8.0-149, driver and kernel packages on hold since
 2026-11-15). The pairs with T1's U are sequential, not interleaved: the same stack, about a day later. Never writes into
 runs/; nothing here reads the environment.
 
 Judged (O alone; no T1 folder is read): per seed `turn_release.open_seed` on the seed's `_t1o` burst run and its `_t1o` control
-(always run, in TR's one plan, so no O label is read before the [RESULT]; the label rule reads it only when O is cold), with `lost_open` after ARMO["max_attempts"]
+(always run, in TR's one plan, so no O label is read before the result; the label rule reads it only when O is cold), with `lost_open` after ARMO["max_attempts"]
 invalid attempts; k1's labels and thresholds unchanged. `decide_o`, first match over the counted seeds (`unclear` and
 `not_run` and `overload_open` leave n): too_few (n < min_n); pending_controls; lead_fails (stuck_open + lost_open + cold_control >= fail_k, REG-20's refute_k 3,
 fixed before any TR run; a stricter 2, `colleague_k`, is a readout); replicates (every counted seed `recovered_open`); mixed.
@@ -34,12 +34,12 @@ KINDS = ("burst", "stage2_control")
 
 # Every constant of the verdict, with its source.
 ARMO = {
-    "id": "TR",                                     # the seal id (analysis/withheld.py): TR's, one [RESULT]
-    "seal": "[RESULT] TR (three turn-release arms)",  # the the study log heading that lifts the seal
+    "id": "TR",                                     # the seal id (analysis/withheld.py): TR's, one result
+    "seal": "[RESULT] TR (three turn-release arms)",  # the study log heading that lifts the seal
     "seeds": t1.SEEDS,                              # 15-19: T1's U seeds = REG-19's = turn_release.REG20["closed_seeds"]
     "lam": k1.REG20["a_lam"],                       # 2.0: REG-20 arm A's rate
     "suffix": "t1o",                                # keeps O out of turn_release.open_pattern (ends at the seed)
-    # Reruns; the launcher's max_attempts, T1's [REG] ("three attempts per run"): after this many invalid
+    # Reruns; the launcher's max_attempts, T1's registration ("three attempts per run"): after this many invalid
     # attempts and no valid run, the seed is `lost_open` (REG-20 used 2: one rerun, turn_release._open_row)
     "max_attempts": 3,
     "min_n": 3,                                     # too_few below 3 counted seeds
@@ -51,15 +51,15 @@ ARMO = {
     # >= 4 of 5 seeds with U cold and O recovered means it holds on one stack.
     "confounded_k": 2,
     "same_stack_k": 4,
-    # Prediction (BELIEF inputs, outcome DERIVED by `predicted`)
+    # Prediction (assumed inputs, outcome derived by `predicted`)
     "prediction": {
         "p_o_recovered_all": 0.85,    # O recovered in 5 of 5; per seed its fifth root
         "p_u_cold": 0.95,             # U cold-backlogged per seed (the
                                       # same 0.95 as T1's registered U readout prediction, 0.95^5 = 0.774)
-        # TR: a cold O run's control cold too (overload_open). BELIEF: REG-19's five closed controls at λ = 2.0 all
+        # TR: a cold O run's control cold too (overload_open). assumption: REG-19's five closed controls at λ = 2.0 all
         # recovered; no open-loop control at 2.0 has run
         "p_control_cold_given_cold": 0.05,
-        # TR: out of n (unclear: a NaN window; not_run: < 3 invalid attempts and no valid run). BELIEF: no REG-20 or T1
+        # TR: out of n (unclear: a NaN window; not_run: < 3 invalid attempts and no valid run). assumption: no REG-20 or T1
         # run so far read unclear; 0.02 per seed allows for a scrape gap or a queue stop
         "p_out_o": 0.02,
         "p_out_u": 0.04,              # TR: T1's registered bad_baseline 0.04 for U
@@ -206,7 +206,7 @@ def outcome_o(labels: list[str]) -> dict:
             "decision_at_colleague_k": decide_o(labels, ARMO["colleague_k"])}
 
 
-# ---------------------------------------------------------------- the U readout (after T1's [RESULT])
+# ---------------------------------------------------------------- the U readout (after T1's result)
 
 def counts(pairs: list[dict]) -> dict:
     c = [p for p in pairs if p["counted"]]
@@ -246,7 +246,7 @@ def reg20_style(pairs: list[dict], o_rows: dict) -> dict:
 
 
 def u_ready(decisions: Path | None = None) -> bool:
-    """The U readout is computed only once T1's [RESULT] heading is in the study log (TR: O's verdict must not wait for
+    """The U readout is computed only once T1's result heading is in the study log (TR: O's verdict must not wait for
     or depend on T1's runs, and the readout must not read them while they are sealed)."""
     return withheld.lifted(t1.T1["seal"], decisions)
 
@@ -254,7 +254,7 @@ def u_ready(decisions: Path | None = None) -> bool:
 # ---------------------------------------------------------------- prediction
 
 def seed_dist(p: dict | None = None, n_seeds: int | None = None) -> dict:
-    """One O seed's label distribution (BELIEF inputs): recovered with p_o_recovered_all ** (1 / n), else cold, split
+    """One O seed's label distribution (assumed inputs): recovered with p_o_recovered_all ** (1 / n), else cold, split
     into stuck_open and overload_open by p_control_cold_given_cold; `unclear` (out of n) with p_out_o."""
     p = {**ARMO["prediction"], **(p or {})}
     n = n_seeds or len(ARMO["seeds"])
@@ -335,7 +335,7 @@ def o_rows() -> dict:
 
 
 def u_table(rows: dict) -> dict:
-    """The U readout on O's rows, or a note while T1's [RESULT] is not in the study log (or a T1 folder is sealed)."""
+    """The U readout on O's rows, or a note while T1's result is not in the study log (or a T1 folder is sealed)."""
     if not u_ready() or t1.sealed():
         return {"withheld": f"computed only after '{t1.T1['seal']}'"}
     u_runs = {sd: t1.arm_run("U", sd, None)[0] for sd in ARMO["seeds"]}
@@ -349,7 +349,7 @@ def u_table(rows: dict) -> dict:
 
 def table() -> dict:
     """Arm O's part of TR's registered computation (`turn_release_arms.table`), once after the queue and any controls. Refuses while
-    an O folder is sealed. O's verdict reads no T1 folder; the U readout is added only after T1's [RESULT]."""
+    an O folder is sealed. O's verdict reads no T1 folder; the U readout is added only after T1's result."""
     s = sealed()
     if s:
         raise withheld.WithheldError(f"{len(s)} arm O folder(s) sealed; set AFTERSHOCK_UNSEAL={ARMO['id']}")

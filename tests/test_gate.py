@@ -262,7 +262,7 @@ def test_queued_miss_share_counts_cold_turns_whose_previous_turn_had_not_started
 
 def test_reg10_lambda_is_reg8s_warm_margin_and_above_its_floor_margin():
     import analysis.gate as g
-    # DERIVED in REG-10 from REG-8's μ_warm 3.0 and μ_sat,off 1.681: λ = 0.8 μ_warm, ≥ 1.3 μ_sat,off; REG-8's 0.5 grid has none
+    # derived in REG-10 from REG-8's μ_warm 3.0 and μ_sat,off 1.681: λ = 0.8 μ_warm, ≥ 1.3 μ_sat,off; REG-8's 0.5 grid has none
     assert abs(g.REG10["lam"] - g.REG8["warm_frac"] * 3.0) < 1e-9 and g.REG10["lam"] >= g.REG8["floor_mult"] * 1.681
     assert g.zone_check(3.0, 1.681, g.REG8["warm_frac"], g.REG8["floor_mult"], g.REG8["step"]) is None
     assert g.REG10["control"].endswith("_r2.4") and g.REG10["burst"].endswith("_r2.4_s1")

@@ -57,7 +57,7 @@ M = {
     "min_runs": 4,           # of 5 per arm
     # per bucket and arm, for a bucket to be matched: B1's min_turns (FILE analysis/reuse_by_gap.py:33), kept although the design
     # check gave 75-310 pooled open turns at x >= 16 (moving it either way would pick the outcome; it is set here, before
-    # any M number, rule A5). With it, matched-or-not mostly measures the open drain's size (the [REG] says so).
+    # any M number, rule A5). With it, matched-or-not mostly measures the open drain's size (the registration says so).
     "min_turns": 100,
     "min_run_turns": 20,     # = min_turns / 5: a run "holds" a bucket with at least this many turns
     "min_spread": 3,         # a matched bucket needs >= 3 of 5 open runs holding it
@@ -256,7 +256,7 @@ def label(closed: list[pd.DataFrame], open_: list[pd.DataFrame]) -> dict:
     return {"label": "mixed", **res}
 
 
-# BELIEF: P(a matched bucket) ≈ 0.46, set by
+# assumption: P(a matched bucket) ≈ 0.46, set by
 # the open drain's size (75-310 pooled open turns at x >= 16 against min_turns 100)
 PREDICTED = {"undefined": 0.03, "closed_not_outside": 0.05, "arm_differs": 0.12, "common_curve": 0.03,
              "agree_outside": 0.28, "separated": 0.46, "mixed": 0.03}
@@ -267,7 +267,7 @@ def _registered() -> bool:
 
 
 def table() -> dict:
-    """The registered computation, once: refuses until the study log holds the [REG] M heading."""
+    """The registered computation, once: refuses until the study log holds the registration M heading."""
     if not _registered():
         raise RuntimeError(f"M is not registered: decisions.md has no heading '{REG_HEADING}' (computed only after it)")
     from analysis.load import find_runs

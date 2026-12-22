@@ -61,7 +61,7 @@ def _mono_sweep(valid, throughput, rates=(2, 3, 4, 5), swept=None):
 
 
 def test_monotone_capacity_stops_at_a_rate_with_no_valid_run():
-    """the study log 2026-11-05 [CORR]: an invalid rate ends the chain, so a valid pass above it cannot set mu."""
+    """the study log 2026-11-05 correction: an invalid rate ends the chain, so a valid pass above it cannot set mu."""
     from analysis.tables import sweep_capacity
     all_pass = [2.0, 3.0, 4.0, 5.0]
     assert sweep_capacity("p", _mono_sweep([True, True, True, True], all_pass)) == 5

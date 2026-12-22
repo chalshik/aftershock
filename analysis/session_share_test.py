@@ -1,5 +1,5 @@
 """REG-28: two blind readings of REG-27's stuck burst runs, registered before REG-27's
-[RESULT] and computed once after it (K3b's pattern: the code refuses until the heading exists and never sets
+result and computed once after it (K3b's pattern: the code refuses until the heading exists and never sets
 AFTERSHOCK_UNSEAL).
 
 Window W per counted burst run: [burst end + 600 s, watch end), `long_window.phases`. A burst run counts when REG-27's

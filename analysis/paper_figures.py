@@ -14,7 +14,7 @@ by a committed function named below.
 2. `sessions`: sessions in service over time (`session_cap_test.in_service_steps`) for one seed's uncapped burst run (REG-19),
    D1's capped run, D1b's cap-40 run and REG-20 arm A's open-loop burst run, with the band of session counts whose
    latest prompts fill the 96,656-token pool: pool / longest prompt (3968 tokens, turn 8) to pool / mean prompt
-   (3072 tokens): 24.4 to 31.5 sessions (DERIVED; prompts 2176 + 256 k, k = 0..7, FILE(configs/l1_base.yaml)).
+   (3072 tokens): 24.4 to 31.5 sessions (derived; prompts 2176 + 256 k, k = 0..7, FILE(configs/l1_base.yaml)).
    Seed: the lowest in 15-17 with a counted valid run in all four arms (`figures.counted_run`).
 3. `capacity`: completions per second (`load.summarize` `throughput`) against the swept rate for seed 0's four
    sweeps at 350 W: open-loop turns cache on and off (REG-8), closed-loop turns cache on (REG-13) and off (E1).

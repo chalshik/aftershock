@@ -518,7 +518,7 @@ def test_inputs_schedule_facts_at_the_pick():
 def test_request_model_on_reg19s_schedules():
     """Readout pinned, not a gate (no tolerance is judged; the numbers were seen before this test was written): REG-15's
     calibration (λ = 2.2) on REG-19's five λ = 2.0 schedules, the owed backlog at 1680 and 4080 s (expected). The draft
-    sets them beside the total line REG-19's [RESULT] reports."""
+    sets them beside the total line REG-19's result reports."""
     rows = C.model_check_reg19()
     assert [r["seed"] for r in rows] == [15, 16, 17, 18, 19]
     assert [round(r[4080.0]["expected"]) for r in rows] == [1342, 1271, 1539, 1049, 1171]

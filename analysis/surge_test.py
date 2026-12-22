@@ -37,10 +37,10 @@ K4 = {
     "conf": 0.95,
     # The design and its outcome rule:
     "n": 5, "r_c": 2, "r_s": 2, "need_s": 4,
-    # Prediction only (BELIEF): per surge run and per calm run.
+    # Prediction only (assumed): per surge run and per calm run.
     "prediction": {"surge": {"tipped": 0.80, "warm": 0.12, "unclear": 0.08},
                    "calm": {"tipped": 0.05, "warm": 0.88, "unclear": 0.07}},
-    # The registered prediction (BELIEF): a surge tip is counted only if it persists; "tipped" in the calm arm is any onset.
+    # The registered prediction (assumption): a surge tip is counted only if it persists; "tipped" in the calm arm is any onset.
     "prediction_r1": {"surge": {"tipped": 0.75, "tipped_recovered": 0.05, "warm": 0.12, "unclear": 0.08},
                       "calm": {"tipped": 0.05, "warm": 0.88, "unclear": 0.07}},
 }

@@ -73,7 +73,7 @@ def check_mode(run_dir, arm: str) -> list[str]:
 
 def route_probe() -> dict:
     """Over every unsealed run on record (valid or not) with a config and a server.log: does the dev-route line match the config's mode?
-    Run once before G2's [REG]; the counts go into it."""
+    Run once before G2's registration; the counts go into it."""
     from analysis.load import RUNS
     from harness.config import load_config
     out = {"on_logged": 0, "on_missing": [], "off_logged": [], "off_clean": 0, "skipped_sealed": 0}
@@ -106,7 +106,7 @@ def sealed() -> list[str]:
 
 
 def table() -> dict:
-    """G2's computation, once after its queue and its [REG]: `AFTERSHOCK_UNSEAL=G2 uv run python -m analysis.dev_mode_check table`.
+    """G2's computation, once after its queue and its registration: `AFTERSHOCK_UNSEAL=G2 uv run python -m analysis.dev_mode_check table`.
     Refuses while any G2 folder is sealed, before T4's result, or when a counted run fails `check_mode` or T4's
     server check. Per rate the earliest valid run counts."""
     from analysis import cache_off_sweep as e1

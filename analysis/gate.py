@@ -709,7 +709,7 @@ def reg13_inputs() -> dict:
     return {"cold_runs": cold, "post_lam_p_max": max(c["lam_p"] for c in cold)}
 
 def due_unreleased_profile(run: dict, window_s: float = 120.0) -> dict:
-    """Exploratory readout ([CORR] 2026-11-10 on REG-13): why `due_unreleased_slope` grows on a healthy closed loop.
+    """Exploratory readout (correction 2026-11-10 on REG-13): why `due_unreleased_slope` grows on a healthy closed loop.
     Over the measured window: the slope it gives; the planned rate of later turns over the first and last `window_s`;
     and the median release lag (t_released - t_planned) of later turns by planned minute."""
     wl, q = run["cfg"]["workload"], run["requests"]

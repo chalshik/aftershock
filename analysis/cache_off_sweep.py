@@ -4,7 +4,7 @@
 Judged: nothing. E1 *measures* K2's 8-turn closed-loop cold floor (`floor`, `gate.cold_floor` with REG-8's settings,
 with the registered fallback `floor_tail` when that rule returns "not_monotone").
 
-Reported only, never judged: the served-mix tilt. Model F (Valse and Jannesari §3; BELIEF as to the model) says a
+Reported only, never judged: the served-mix tilt. Model F (Valse and Jannesari §3; an assumed model) says a
 saturated all-miss server with closed-loop turns serves a mix tilted toward a session's early turns, more so as the
 load rises; with open-loop turns it serves the planned mix. Synthetic replays showed that the
 tilt follows from within-session precedence and work conservation alone, for FIFO, many slots, residence, superlinear
@@ -185,7 +185,7 @@ def swept_rates(parent: str) -> tuple:
 
 def observed() -> dict:
     """E1's floor (judged as a measurement, feeds E0) and the reported tilt against REG-8 (valid runs only). Never
-    call before E1 has run under an approved [REG]."""
+    call before E1 has run under an approved registration."""
     cl, ol = sweep_rows(E1["sweeps"]["cl"]), sweep_rows(E1["sweeps"]["ol"])
     if not len(cl) or not len(ol):
         raise RuntimeError(f"no valid run of {E1['sweeps']['cl'] if not len(cl) else E1['sweeps']['ol']} can be read "
@@ -244,7 +244,7 @@ def floor_status(parent: str) -> str:
 def report() -> dict:
     """E1's registered result: `observed`, plus the work rates of both sweeps' saturated rows (reported only).
     The work rate is REG-21's statistic, and on REG-8's runs it is REG-21's reference: so this waits for REG-21's
-    first [RESULT] and raises before it."""
+    first result and raises before it."""
     if not withheld.lifted("[RESULT] REG-21"):
         raise RuntimeError("E1's report computes REG-21's statistic on REG-8's runs: it waits for REG-21's [RESULT]")
     res = observed()

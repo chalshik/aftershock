@@ -21,7 +21,7 @@ VERDICT_KEYS = ("control_t_s", "baseline_s", "watch_s", "end_s", "min_baseline_p
                 "recovered_q_excess", "stuck_pf_drop", "stuck_hit_drop", "hit_climb", "pf_climb", "drain_horizon_s")
 # Capacity rule, registered 2026-10-30: throughput >= 0.95 lambda, waiting slope <= 0.01 req/s.
 CAPACITY_RULE = {"min_throughput_frac": 0.95, "max_q_slope": 0.01}
-# Spans of the 2026-11-04 schedule [RESULT]: the measured window 240-900 s of a 900 s sweep.
+# Spans of the 2026-11-04 schedule result: the measured window 240-900 s of a 900 s sweep.
 ARRIVAL_SPANS = [(240, 390), (390, 540), (540, 690), (690, 750), (750, 900)]
 # Sweep parents per setup, and the published capacities.
 SETUPS = {"default_20s": ("sweep_pc_on", "sweep_pc_off", 4, 2), "kv72k_20s": ("sweep_kv72k_pc_on", "sweep_kv72k_pc_off", 4, 2.5),

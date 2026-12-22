@@ -1,6 +1,6 @@
 """A28: in the closed-loop cache-on sweeps at the 2048 budget on two workload seeds (T4's seed 0,
 G1's seed 1), does each run's keep-up reading follow its schedule's 120 s planned surges? A reading of seen runs, 0 GPU
-h, after the study log 2026-11-22 [RESULT] G1 (second-seed capacities). Nothing is judged: the level is K4's surge level
+h, after the study log 2026-11-22 result G1 (second-seed capacities). Nothing is judged: the level is K4's surge level
 (`surge_test.K4["surge_level"]`, 3.4 req/s, registered 2026-11-17, before any of these runs) and the keep-up reading is
 `token_budget_sweep.warm_capacity`'s per-rate `keeps_up`, both fixed before this file. The surges are read from each run's
 `schedule.parquet`, the plan written before the run, with the 120 s window and 5 s grid of `gate.SURGE`, over

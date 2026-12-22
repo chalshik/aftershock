@@ -38,7 +38,7 @@ CONFIGS = REPO / "configs"
 # from gate.SURGE["kv_onset"] (0.9), all inherited, none set by this arm.
 AIPERF = {
     "id": "TR",                                       # the seal's registration id (analysis/withheld.py): TR's
-    "seal": "[RESULT] TR (three turn-release arms)",  # the the study log heading that lifts the seal
+    "seal": "[RESULT] TR (three turn-release arms)",  # the study log heading that lifts the seal
     "seeds": k1.REG20["closed_seeds"],                # 15-19: REG-19's, shared by REG-20 and T1
     "kinds": ("burst", "stage2_control"),             # a burst run and its same-schedule control per seed
     "parent": "{kind}_l1pl350cl_r2.0_w3000_s{seed}",  # REG-19's configs (configs/burst_l1pl350cl_r2.0_w3000_s15.yaml)
@@ -48,13 +48,13 @@ AIPERF = {
     "sees_k": k1.REG20["refute_k"],                   # 3: default_sees at k_stuck + k_lost + k_cold_control >= 3
     "max_attempts": 3,                                # Reruns: 3 invalid attempts -> lost_default
     "lateness_quantiles": (0.5, 0.9, 0.99),           # release_audit's readout quantiles; a readout, never judged
-    # Prediction (BELIEF inputs, outcome DERIVED by `predicted`)
+    # Prediction (assumed inputs, outcome derived by `predicted`)
     "prediction": {
         "burst": {"stuck": 0.50, "recovered": 0.45, "partial": 0.05},   # per counted seed, burst run's reading
         "control_cold_given_cold": 0.05,              # REG-19's five controls all recovered
-        # TR (out-of-n terms, BELIEF): a NaN window or a queue stop 0.02 per seed; three invalid attempts 0.005 (the
+        # TR (out-of-n terms, assumption): a NaN window or a queue stop 0.02 per seed; three invalid attempts 0.005 (the
         # stuck closed-loop runs have passed their checks: REG-19's ten runs and T1's arm U so far, rule-B evidence
-        # only once T1's [RESULT] is in)
+        # only once T1's result is in)
         "unclear": 0.02,
         "lost": 0.005,
     },
@@ -232,7 +232,7 @@ def paired_u(d_labels: dict, u_cold: dict) -> dict:
 # ---------------------------------------------------------------- the prediction
 
 def seed_dist(pred: dict | None = None) -> dict:
-    """One seed's label distribution from the BELIEF inputs: stuck splits into stuck_default and overload_default by
+    """One seed's label distribution from the assumed inputs: stuck splits into stuck_default and overload_default by
     the control's chance to be cold; the in-n labels are scaled by 1 - unclear - lost."""
     p = pred or AIPERF["prediction"]
     bu = p["burst"]

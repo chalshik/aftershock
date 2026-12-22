@@ -20,7 +20,7 @@ Outcome (`outcome`, over the seeds with a valid cap-40 run, in the order 15, 16,
   stuck_without_d1_cut  k_stuck >= 2 but k_bracket < 2: stuck at 40, with D1 not cut on those seeds; reported, no reading;
   cut_at_40             k_cut >= 2: bounding the population alone prevented it; C2's mechanism wording is then reconsidered;
   mixed                 otherwise.
-Not separated: running-batch pressure from idle-prefix eviction (40 sessions' prefixes exceed the pool, BELIEF), pool
+Not separated: running-batch pressure from idle-prefix eviction (40 sessions' prefixes exceed the pool, assumption), pool
 fill from batch fit (above), and harness drift (`session_cap_test.drift_readout`, reported) for a cut at 40.
 """
 from __future__ import annotations
@@ -43,7 +43,7 @@ D1B = {
     "feasible_in_service": 40, # rule G: the uncapped runs' mean sessions in service over the end window must exceed it
     "feasible_k": 2,           # in at least this many of the three uncapped runs
     "conf": 0.95,              # one-sided Clopper-Pearson (rule H)
-    # Prediction only (BELIEF): P(label) per valid seed, seeds independent.
+    # Prediction only (assumed): P(label) per valid seed, seeds independent.
     "prediction": {"stuck": 0.65, "partial": 0.03, "rewarming": 0.05, "recovered": 0.08,
                    "recovered_cap_draining": 0.04, "server_only": 0.03, "bad_baseline": 0.04, "unclear": 0.08},
 }
@@ -93,7 +93,7 @@ def write_configs(configs_dir: Path | None = None) -> list[Path]:
 
 
 def first_order() -> dict:
-    """D1's first-order KV bound at cap 40 (prediction readout; BELIEF as a model)."""
+    """D1's first-order KV bound at cap 40 (prediction readout; an assumed model)."""
     return d1.first_order(D1B["cap"])
 
 
@@ -221,9 +221,9 @@ def _sealed() -> list[str]:
 
 
 def table() -> dict:
-    """D1b's registered computation, run once after the three cap-40 runs and after D1's [RESULT]:
+    """D1b's registered computation, run once after the three cap-40 runs and after D1's result:
     `AFTERSHOCK_UNSEAL=D1b python -m analysis.loose_cap_test table`. Refuses while any cap-40 folder is sealed (find_runs would skip
-    it and every seed would read as not run) and before D1's [RESULT] heading exists (D1's labels are read through D1's
+    it and every seed would read as not run) and before D1's result heading exists (D1's labels are read through D1's
     lifted seal, never by unsealing D1). Reported beside the decision: `not_run`, `harness_faults`,
     `decision_underlying` (on each row's `label_values["label"]`), and REG-20's drift rerun (`session_cap_test.drift_readout`)."""
     from analysis import withheld
