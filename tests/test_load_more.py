@@ -75,7 +75,7 @@ def test_verdict_settings_used_by_the_tests_are_the_registered_ones():
     assert {k: v[k] for k in VERDICT} == VERDICT
 
 
-# ---- REG-4 review cases: values the window can't give are NaN, and only the branch that needs them is blocked
+# ---- values the window can't give are NaN, and only the branch that needs them is blocked
 
 def _cut(run, t_max):
     run["metrics"] = run["metrics"][run["metrics"].t < t_max].reset_index(drop=True)
@@ -91,13 +91,13 @@ def test_hit_is_nan_after_a_counter_reset_in_the_window():
 
 
 def test_a_partly_covered_window_is_nan():
-    """Review trace D: the recorder stopped 50 s into the end window."""
+    """The recorder stopped 50 s into the end window."""
     lv = _level(_cut(wipe_run(lambda x: (0.3, 0.1, 50.0)), 1850), 1800, 2400)
     assert not np.isnan(lv["pf"]) and all(np.isnan(lv[k]) for k in ("hit", "q", "q_slope", "n", "kv"))
 
 
 def test_one_nan_gauge_row_is_skipped_not_spread():
-    """Review trace F: a draining queue with one NaN waiting sample is still draining."""
+    """A draining queue with one NaN waiting sample is still draining."""
     run = wipe_run(lambda x: (0.3, 0.2, 500.0 - x / 5))
     run["metrics"].loc[run["metrics"].t == 2000, "vllm:num_requests_waiting"] = np.nan
     lv = _level(run, 1800, 2400)
@@ -105,7 +105,7 @@ def test_one_nan_gauge_row_is_skipped_not_spread():
 
 
 def test_prev_nan_does_not_block_recovered():
-    """Review trace B: the previous window can't be judged, the end window is fully back."""
+    """The previous window can't be judged, the end window is fully back."""
     run = wipe_run(lambda x: (1.0, 0.6, 0.0))
     m = run["metrics"]
     run["metrics"] = m[(m.t < 1200) | (m.t >= 1799)].reset_index(drop=True)  # a hole over the previous window
@@ -114,13 +114,13 @@ def test_prev_nan_does_not_block_recovered():
 
 
 def test_bad_baseline_is_found_even_if_the_end_window_is_empty():
-    """Review trace C."""
+    """A baseline that is already half slow is `bad_baseline`."""
     v = verdict(_cut(wipe_run(lambda x: (1.0, 0.6, 0.0), base_pf=0.5), 1500))
     assert v["verdict"] == "bad_baseline"
 
 
 def test_a_stall_with_no_queries_is_unclear_not_stuck():
-    """Review trace A: nothing is admitted, so the hit rate is undefined. By the author's rule (NaN -> unclear) the
+    """Nothing is admitted, so the hit rate is undefined. By the author's rule (NaN -> unclear) the
     verdict is `unclear`; percent fast 0 and the queue stay visible in the levels."""
     run = wipe_run(lambda x: (0.0, 0.1, 300.0))
     m = run["metrics"]

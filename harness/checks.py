@@ -58,7 +58,7 @@ def run_checks(run_dir: Path) -> dict:
     gpu = pd.DataFrame(_jsonl(run_dir / "gpu.jsonl"))
     out = []
 
-    # 1. Client lag: every request was sent when it was due: at its planned time, or (closed-loop turns, REG-11 draft)
+    # 1. Client lag: every request was sent when it was due: at its planned time, or (closed-loop turns)
     #    at its release time t_released.
     closed = bool((wl.get("sessions") or {}).get("closed_loop"))  # .get: defaults.yaml was used and can't gain the key
     sent_df = reqs.dropna(subset=["t_sent"]) if len(reqs) else reqs
@@ -95,7 +95,7 @@ def run_checks(run_dir: Path) -> dict:
     max_gap = float(np.max(np.diff(ts))) if len(ts) >= 2 else math.inf
     n_fail = len(scrapes) - len(ok_scrapes)
     gap_ok = max_gap <= c["max_scrape_gap_s"] or not recording
-    # Coverage (author, 2026-11-12): gaps are measured only between scrapes that exist, so a recorder
+    # Coverage: gaps are measured only between scrapes that exist, so a recorder
     # that stops early left none. With the recorder on, the good scrapes must also reach from the load's start (t = 0)
     # to its end (the `load_end` event; `duration_s` for a run folder without one), each within max_scrape_gap_s, and
     # the recorder must not have exited during the load (`recorder_died`, logged by run.py). No new threshold.
@@ -127,7 +127,7 @@ def run_checks(run_dir: Path) -> dict:
         reasons = w.throttle_reasons.astype(int)
         hw = int(((reasons & HW_THROTTLE_MASK) != 0).sum())
         sw_frac = float(((reasons & SW_THERMAL_BIT) != 0).mean()) if len(w) else 0.0
-        # Coverage (A14; author, 2026-11-12): an empty or partly sampled window used to pass (no sample can fail). The
+        # Coverage (A14): an empty or partly sampled window used to pass (no sample can fail). The
         # samples must cover [warmup_s, duration_s] with no gap above max_scrape_gap_s, ends included, and at least one
         # must be busy, or nothing here was measured. No new threshold.
         g = c["max_scrape_gap_s"]
@@ -143,12 +143,12 @@ def run_checks(run_dir: Path) -> dict:
 
     # 6. Measured arrival rate matches lambda (Poisson-aware tolerance). With closed-loop turns only the open-loop
     #    arrivals are the generator's: session starts (turn 0, at lambda / turns) and burst requests. Later turns follow
-    #    the server, so counting them would fail a run for being slow (REG-11 draft).
+    #    the server, so counting them would fail a run for being slow.
     t_lo, t_hi = wl["warmup_s"], wl["duration_s"]
     arr = sent_df[sent_df.turn == 0] if closed and len(sent_df) else sent_df
     t_arr = arr.t_sent if len(arr) else None
     if closed and len(reqs) and "t_arrived" in reqs:
-        # With a session cap (step D, author 2026-11-12) a session start waits for a slot, so the generator's arrival
+        # With a session cap (step D) a session start waits for a slot, so the generator's arrival
         # is when the session reached the cap (`t_arrived`), sent or not; burst requests count by t_sent as before.
         arr = reqs[(reqs.turn == 0) & (reqs.t_arrived.notna() | reqs.t_sent.notna())]
         t_arr = arr.t_arrived.fillna(arr.t_sent)
@@ -160,7 +160,7 @@ def run_checks(run_dir: Path) -> dict:
                      {"measured": n / (t_hi - t_lo), "configured": wl["rate"] * per, "count": n, "expected": expected,
                       "closed_loop": closed}))
 
-    # 6b. Closed-loop turns only (REG-11 review, T2): every later turn never sent was blocked by its own session, i.e.
+    # 6b. Closed-loop turns only: every later turn never sent was blocked by its own session, i.e.
     #     its previous turn never ended, or ended so late that end + planned gap is past the drain deadline (1 s slack).
     #     Anything else means a chain stopped releasing turns, which would look like a slow server.
     if closed and len(reqs):
@@ -173,7 +173,7 @@ def run_checks(run_dir: Path) -> dict:
         due = prev_end + q.t_planned - prev_planned
         extra = {}
         if release_mode(cfg) == "max_planned":
-            # AIPerf's default release (`workload.sessions.release: max_planned`, AIPerf arm draft; harness/loadgen.py
+            # AIPerf's default release (`workload.sessions.release: max_planned`; harness/loadgen.py
             # session_chain): a later turn is due at max(planned time, previous end), so it is blocked by its own
             # session iff the previous turn never ended or that time is past the deadline (same 1 s slack). Only
             # configs with the key take this branch, so the check of every other run is unchanged.
@@ -181,7 +181,7 @@ def run_checks(run_dir: Path) -> dict:
             extra = {"release": "max_planned"}
         blocked = prev_end.isna() | (due > deadline - 1.0)
         if "t_paused" in q:
-            # Pause mode of the session cap (`workload.sessions.cap_mode: pause`, T1 draft; harness/loadgen.py
+            # Pause mode of the session cap (`workload.sessions.cap_mode: pause`; harness/loadgen.py
             # session_chain): a turn is also blocked by its own session when the session paused before it and was
             # still paused at the deadline (`t_resumed` null), or resumed so late that max(end + planned gap, resume)
             # is past the deadline (same 1 s slack). Only runs that record `t_paused` take this branch, so the check
@@ -215,7 +215,7 @@ def run_checks(run_dir: Path) -> dict:
     #     used by runs and can't gain the key, so a missing key means "not checked" (REG-8).
     if c.get("expected_power_limit_w") is not None:
         lim = gpu.power_limit_w if "power_limit_w" in gpu else pd.Series(dtype=float)
-        # No samples, or a sample without a value, cannot show that the limit held (REG-8 review, T10).
+        # No samples, or a sample without a value, cannot show that the limit held.
         dev = float((lim - c["expected_power_limit_w"]).abs().max()) if len(lim) and not lim.isna().any() else math.inf
         out.append(check("power_limit", dev <= c["power_limit_tol_w"],
                          {"expected_w": c["expected_power_limit_w"], "max_dev_w": dev, "samples": len(lim),
@@ -250,7 +250,7 @@ def run_checks(run_dir: Path) -> dict:
         if trig.get("repeat") is None:
             ok = len(wiped) == n_planned and wiped[-1]["t_end"] < wl["duration_s"] and on_time
         else:
-            # REG-25 rule F round 1: every call started within max_trigger_delay_s of its planned time (R2), and the
+            # every call started within max_trigger_delay_s of its planned time (R2), and the
             # verdict's watch, from the last call's end, fits before the end of arrivals (R1).
             late = [abs(x["t_start"] - p) for x, p in zip(attempts, trigger.schedule(trig))]
             watch_end = wiped[-1]["t_end"] + (cfg.get("verdict") or {}).get("watch_s", 0) if wiped else None

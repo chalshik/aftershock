@@ -18,7 +18,7 @@ import re
 from analysis import withheld
 from analysis.load import RUNS, _jsonl
 
-VLLM_NAMES = (r"^VLLM::", r"vllm")   # vLLM's engine core lists as "VLLM::EngineCore" (PROBE(docs/probe/20261115_open_questions/a7_midrun_20261115T073256Z.txt))
+VLLM_NAMES = (r"^VLLM::", r"vllm")   # vLLM's engine core lists as "VLLM::EngineCore"
 
 
 def parse(text: str | None) -> list[dict] | None:

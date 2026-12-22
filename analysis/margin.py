@@ -6,7 +6,7 @@ A span tests assumption A only if it *qualifies*:
   - burst-free: no burst request completes in it, so completions are session requests only;
   - cold: the sessions' own cached share (per-request `cached_tokens / prompt_tokens`, summed over session requests
     whose first token falls in the span) is at or below the baseline's minus `cold_hit_drop`. Burst prompts never
-    hit, so the server counters would make a warm session cache look cold (adversarial review, REG-1).
+    hit, so the server counters would make a warm session cache look cold.
 All times are seconds from the run's t0 on one monotonic clock (harness/recorder.py:102, harness/loadgen.py:46-66,
 harness/trigger.py:64). Every threshold is an argument, set in the registration.
 """

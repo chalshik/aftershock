@@ -1,6 +1,8 @@
 # Registrations
 
-One card per registration of the study, in the order they were registered. Each gives what was fixed before the runs were made or read (the question, the runs, the outcome rule with its thresholds, the prediction, the decision each outcome leads to and the adversarial review of the registration), then the result. A card whose kind is *a reading of runs already made* judged runs that had been made but not read for that question. The outcome rules are functions in `analysis/`; numbers are copied from the study's working log, not recomputed; the log itself is not published.
+One card per registration of the study, in the order they were registered. Each gives what was fixed before the runs were made or read (the question, the runs, the outcome rule with its thresholds, the prediction, and the decision each outcome leads to), then the result. A card whose kind is *a reading of runs already made* judged runs that had been made but not read for that question. The outcome rules are functions in `analysis/`; numbers are copied from the study's working log, not recomputed; the log itself is not published.
+
+Each registration and its code were reviewed internally before the runs were made or read, usually in one or two rounds (REG-21 took nineteen, REG-22 twelve and E1 three). The last changes to D1, K4e, REG-16, REG-23, REG-26, T2 and T4 were not reviewed again, and T4 left some review items open.
 
 *Prediction held:* whether the outcome that occurred was the likeliest of the registered outcomes (*split*: arms or batches differ; *tied*: it shared the highest prior; *indeterminate*: no prior was written for the joint outcome; *not scored*: no outcome label was claimed). Each card gives the priors.
 

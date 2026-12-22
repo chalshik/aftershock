@@ -138,7 +138,7 @@ def test_reg25_seal_covers_exactly_the_sustained_wipe_and_its_control(no_result)
 
 
 def test_reg24_seal_covers_exactly_its_two_configs(no_result):
-    """REG-24 (rule F round 1 on draft 1, RE5): two exact patterns, one per config. Checked on the configs' names (a run
+    """REG-24: two exact patterns, one per config. Checked on the configs' names (a run
     folder is named after the config's `name`), over every config present: exactly REG-24's two are sealed, whether or
     not their files are in the tree yet (the seal may land before or after the configs' commit, never after a run)."""
     want = {"confirm_l1pl350cl_r2.0_s43", "stage2_control_l1pl350cl_r2.0_long_s43"}

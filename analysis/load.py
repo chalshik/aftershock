@@ -22,7 +22,7 @@ def load_run(run_dir: Path | str) -> dict:
     reqs = pd.DataFrame(_jsonl(d / "requests.jsonl"))
     if len(reqs):
         # Open loop: latency is measured from the *planned* arrival, so client lag cannot hide delay. Closed-loop
-        # turns (REG-11 draft): from the release time t_released, the planned gap after the previous turn's end.
+        # turns (REG-11): from the release time t_released, the planned gap after the previous turn's end.
         due = reqs.t_released.fillna(reqs.t_planned).astype(float) if "t_released" in reqs else reqs.t_planned
         reqs["ttft"] = reqs.t_first_token - due
         reqs["e2e"] = reqs.t_end - due
@@ -211,7 +211,7 @@ def verdict(run: dict) -> dict:
     if spec.get("kind") == "burst":
         t_start, t = float(spec["at_s"]), float(spec["at_s"] + spec["duration_s"])
     elif len(trig):   # a wipe: baseline before the first successful call, watch from the last (a sustained wipe has
-        ok = trig[trig.success]   # several; the study log 2026-11-14 [DECISION] (author), the verdict of a sustained wipe)
+        ok = trig[trig.success]   # several; the study log 2026-11-14 [DECISION], the verdict of a sustained wipe)
         t_start, t = float(ok.iloc[0].t_start), float(ok.iloc[-1].t_end)
     else:
         t_start = t = float(c["control_t_s"])

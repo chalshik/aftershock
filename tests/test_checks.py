@@ -240,7 +240,7 @@ def test_power_limit(tmp_path):
     assert "power_limit" in failed(d)
     write_gpu(d, [350.4] * 3)                   # within the tolerance
     assert "power_limit" not in failed(d)
-    write_gpu(d, [350.0, None, 350.0])          # a sample without a value (REG-8 review, T10)
+    write_gpu(d, [350.0, None, 350.0])          # a sample without a value
     assert "power_limit" in failed(d)
     write_gpu(d, [])                            # no GPU samples: cannot show the limit held
     assert "power_limit" in failed(d)
@@ -291,7 +291,7 @@ def test_manipulation_burst(tmp_path):
     assert "manipulation" in failed(d)
 
 
-# ---- coverage (author, 2026-11-12): a recorder that stops early must fail the run
+# ---- coverage: a recorder that stops early must fail the run
 
 def with_events(d, *events):
     (d / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
@@ -378,7 +378,7 @@ def test_a_sustained_wipe_passes_only_when_every_planned_call_landed(tmp_path):
 
 
 def test_a_sustained_wipe_fails_when_its_watch_runs_past_the_end_of_arrivals(tmp_path):
-    """REG-25 rule F round 1, R1: the verdict watches watch_s from the last call's end; it must fit before duration_s."""
+    """the verdict watches watch_s from the last call's end; it must fit before duration_s."""
     calls = [{"success": True, "t_start": t, "t_end": t + 0.1} for t in (10.0, 15.0, 20.0)]
     d = with_repeat(make_run(tmp_path), calls)
     cfg = yaml.safe_load((d / "config.yaml").read_text())
@@ -392,7 +392,7 @@ def test_a_sustained_wipe_fails_when_its_watch_runs_past_the_end_of_arrivals(tmp
 
 
 def test_a_sustained_wipe_fails_when_a_call_starts_off_its_planned_time(tmp_path):
-    """REG-25 rule F round 1, R2: a stalled trigger that fires missed calls back to back is not 'every every_s'."""
+    """a stalled trigger that fires missed calls back to back is not 'every every_s'."""
     stalled = [{"success": True, "t_start": t, "t_end": t + 0.1} for t in (10.0, 17.0, 17.1)]   # planned 10, 15, 20
     assert "trigger" in failed(with_repeat(make_run(tmp_path), stalled))
     extra = [{"success": True, "t_start": t, "t_end": t + 0.1} for t in (10.0, 15.0, 20.0, 20.5)]

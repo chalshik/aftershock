@@ -1,8 +1,8 @@
-"""Model F replayed on one run's own schedule (REG-21, rule F review recommendation 1). BELIEF as to the model.
+"""Model F replayed on one run's own schedule (REG-21). BELIEF as to the model.
 
 The long-run values of `analysis/modelf.py` describe the self-similar regime that a trap reaches after many cycles;
 a 900 s window that ends 1500 s after a burst is not there yet, and the turn gaps and the burst's size move it
-(review T1, T2). This module replays the run's schedule instead, through model F's server:
+. This module replays the run's schedule instead, through model F's server:
   - one first-come-first-served server, one request at a time (model F's fluid FIFO server, made discrete);
   - session starts and burst requests arrive at their planned times (open loop); a later turn k is released at the end
     of turn k - 1 plus the schedule's gap t_planned[k] - t_planned[k-1] (harness/loadgen.py:101, closed loop); with

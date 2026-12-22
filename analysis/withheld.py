@@ -8,7 +8,7 @@ Not covered, on purpose: `checks.json`, which a rerun decision may read directly
 and `tools/` (checksums, validity flags, inventory), which read no outcome.
 
 The owning registration's own computation is the one exception. It sets the environment variable
-AFTERSHOCK_UNSEAL to its id (several ids separated by commas), e.g. `AFTERSHOCK_UNSEAL=REG-20 python -m analysis.k1 …`.
+AFTERSHOCK_UNSEAL to its id (several ids separated by commas), e.g. `AFTERSHOCK_UNSEAL=REG-20 python -m analysis.turn_release …`.
 REG-19's registered computation needs no variable: it runs from the worktree at a7bb77a, whose code predates this module.
 """
 from __future__ import annotations
@@ -38,15 +38,15 @@ SEALS: tuple[tuple[str, str, str], ...] = (
     ("D1b", "*_burst_l1pl350cl_r2.0_w3000_s1[5-7]_cap40", "[RESULT] D1b (C2, cap above the cold batch)"),
     ("T1", "*_burst_l1pl350cl_r2.0_w3000_s1[5-9]_t1p", "[RESULT] T1 (rescue, two arms)"),           # arm P
     ("T1", "*_burst_l1pl350cl_r2.0_w3000_s1[5-9]_t1u",          "[RESULT] T1 (rescue, two arms)"),  # arm U
-    # TR (not registered), three turn-release arms in one queue after T1's, one [RESULT]:
-    # arm O (analysis/armo.py): REG-20 arm A's open-loop runs renamed `_t1o`, bursts and their conditional controls
+    # TR, three turn-release arms in one queue after T1's, one [RESULT]:
+    # arm O (analysis/open_release_repeat.py): REG-20 arm A's open-loop runs renamed `_t1o`, bursts and their conditional controls
     ("TR", "*_burst_l1pl350ol_r2.0_w3000_s1[5-9]_t1o", "[RESULT] TR (three turn-release arms)"),
     ("TR", "*_stage2_control_l1pl350ol_r2.0_w3000_s1[5-9]_t1o", "[RESULT] TR (three turn-release arms)"),
-    # arm H (analysis/tr.py): open-loop turns at λ = 2.73, bursts and their always-run controls, `_trh`
+    # arm H (analysis/turn_release_arms.py): open-loop turns at λ = 2.73, bursts and their always-run controls, `_trh`
     ("TR", "*_burst_l1pl350ol_r2.73_w3000_s1[5-9]_trh", "[RESULT] TR (three turn-release arms)"),
     ("TR", "*_stage2_control_l1pl350ol_r2.73_w3000_s1[5-9]_trh", "[RESULT] TR (three turn-release arms)"),
     ("D1r", "*_burst_l1pl350cl_r2.0_w3000_s1[5-9]_rescue", "[RESULT] D1r (C2, cap as a rescue)"),  # cap from 1680 s
-    # TR arm D, the AIPerf default-release arm (analysis/aiperf_arm.py): burst runs and always-run controls, "dr" for
+    # TR arm D, the AIPerf default-release arm (analysis/held_release.py): burst runs and always-run controls, "dr" for
     # `workload.sessions.release: max_planned`; no suffix, so neither REG-19's nor T1's patterns (`_l1pl350cl_`) match
     ("TR", "*_l1pl350dr_r2.0_w3000_s1[5-9]", "[RESULT] TR (three turn-release arms)"),
     ("K4", "*_k4_l1pl350cl_r2.2_s[1-5][0-9][0-9]", "[RESULT] K4 (the warm state ends at a surge)"),  # both arms
@@ -65,7 +65,7 @@ SEALS: tuple[tuple[str, str, str], ...] = (
     ("REG-25", "*_l1pl350cl_r2.0_s44", "[RESULT] REG-25"),      # the sustained wipe and its same-seed control
     ("REG-24", "*_confirm_l1pl350cl_r2.0_s43", "[RESULT] REG-24"),                 # C1's confirmation, burst run
     ("REG-24", "*_stage2_control_l1pl350cl_r2.0_long_s43", "[RESULT] REG-24"),     # and its same-schedule control
-    # REG-27: REG-24's design on the four seeds of `reg27.REG27["seeds"]`, both runs per seed
+    # REG-27: REG-24's design on the four seeds of `long_window_replication.REG27["seeds"]`, both runs per seed
     *((("REG-27", f"*_{fam}_s{sd}", "[RESULT] REG-27")
        for sd in (61, 68, 72, 79)
        for fam in ("confirm_l1pl350cl_r2.0", "stage2_control_l1pl350cl_r2.0_long"))),

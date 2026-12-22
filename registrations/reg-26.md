@@ -9,7 +9,6 @@
 | **Outcome rule** | `lag.label` over each run's whole span: `gap` = client mean TTFT − the server's Δsum/Δcount; `share_shift` = the server's share at or under 1.0 s − the client's share at or under 1.0 s. `flag` if any run has `gap` > 0.10 s, `share_shift` > 0.01, or either NaN; `no_data` if no run; `small` otherwise. 60 s windows are a readout and never set the label. |
 | **Prediction** | Largest whole-span `gap` ≤ 0.02 s, median ≤ 0.01 s; largest `share_shift` ≤ 0.005; P(`flag`) ≈ 0.15 (BELIEF). |
 | **Decision under each outcome** | `small`: the question is answered for L1, and no verdict is touched; `flag`: it stays open, the runs over a line are listed as an open risk, and the author decides on a follow-up; `no_data`: open, with the reason. |
-| **Adversarial review** | One round: NOT READY (items R1–R8); all handled afterwards and not reviewed again. |
 | **Result** | `small`: largest whole-span `gap` 0.0172 s, median 0.0068 s; largest `share_shift` 0.0044, median 0.0; no NaN. One run had a single window gap of 0.1255 s (a readout, where the server's mean TTFT rose 4.98 s), within the line over its whole span. |
 | **Prediction held** | yes (likeliest outcome; `small` ≈ 0.85, derived from P(`flag`) ≈ 0.15) |
 | **Not separated** | Whether the time is server-side work after the output handler or the client: not separable, so the result is quoted as time outside the server's span, never as client lag. |

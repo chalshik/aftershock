@@ -1,5 +1,5 @@
-"""Session cap (step D; workload change approved by the author 2026-11-12): harness.loadgen.SessionCap and its use in
-session_chain, the startup refusal with open-loop turns, an end-to-end run against fake_vllm, and analysis/cap.py."""
+"""Session cap (D1): harness.loadgen.SessionCap and its use in
+session_chain, the startup refusal with open-loop turns, an end-to-end run against fake_vllm, and analysis/session_cap.py."""
 import asyncio
 import io
 import json
@@ -155,7 +155,7 @@ WL = {"rate": 4.0, "duration_s": 20, "warmup_s": 5, "output_tokens": 8,
 
 
 def test_capped_run_is_valid_and_never_exceeds_the_cap(tmp_path):
-    from analysis import cap as capa
+    from analysis import session_cap as capa
     from analysis.load import load_run
     run_dir = run_fake(tmp_path, workload={**WL, "sessions": {**WL["sessions"], "cap": 2}},
                        trigger={"kind": "burst", "at_s": 8, "duration_s": 2, "rate": 3.0, "prompt_tokens": 64})
@@ -189,7 +189,7 @@ def _run(reqs, burst=()):
 
 
 def test_max_sessions_in_service_is_an_exact_sweep():
-    from analysis import cap as capa
+    from analysis import session_cap as capa
     q = pd.DataFrame({"request_id": [1, 2, 3, 4, 5, 6, 7],
                       "session_id": [0, 0, 1, 1, 2, 3, 9],
                       "turn": [0, 1, 0, 1, 0, 0, 0],
@@ -201,7 +201,7 @@ def test_max_sessions_in_service_is_an_exact_sweep():
 
 
 def test_cap_wait_summary():
-    from analysis import cap as capa
+    from analysis import session_cap as capa
     q = pd.DataFrame({"request_id": [1, 2, 3], "session_id": [0, 1, 1], "turn": [0, 0, 1],
                       "t_arrived": [0.0, 1.0, None], "t_admitted": [0.0, 4.0, None],
                       "t_sent": [0.0, 4.0, 6.0], "t_end": [1.0, 5.0, 7.0]})
@@ -209,7 +209,7 @@ def test_cap_wait_summary():
     assert w["n_sessions"] == 2 and w["n_waited"] == 1 and w["max_s"] == 3.0 and w["mean_s"] == 1.5
 
 
-# ---------------------------------------------------------------- cap_from_s (D1r, author 2026-11-17)
+# ---------------------------------------------------------------- cap_from_s (D1r)
 
 def test_cap_from_s_zero_is_todays_cap():
     async def go():

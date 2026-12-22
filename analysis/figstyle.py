@@ -1,11 +1,11 @@
-"""One look for every paper figure (author 2026-12-09: restyle after a reference figure). Presentation only: nothing
+"""One look for every paper figure. Presentation only: nothing
 here changes a series, a count or a threshold, and no number in the papers depends on it.
 
 The look: Linux Biolinum (the sans of the ACM class the papers use) where it can be found, else DejaVu Sans; text and
 ticks in dark grey; light spines and a faint grid; phases shaded in warm grey with their names written inside the
 plot; panel titles "(a) …" above each panel; one legend above the panels, without a frame.
 
-Second pass (author 2026-12-09, a second reference figure): open axes (left and bottom spines only) and a grid on the
+Open axes (left and bottom spines only) and a grid on the
 value axis only; each panel title names its quantity and then states what the panel shows, in words the caption
 already uses; series named once more inside the plot, next to their lines (`callout`); run counts in the legend where
 a series pools runs; an arrow on a y label where one direction is better (↑ higher, ↓ lower). A callout is written in
@@ -33,7 +33,7 @@ STYLE = {
                   "/usr/share/texlive/texmf-dist/fonts/opentype/public/libertine",
                   "/usr/local/texlive/*/texmf-dist/fonts/opentype/public/libertine"),
     "fallback_font": "DejaVu Sans",
-    # A Times face for figures in a Times layout (author 2026-12-15: the preprint in the closest prior preprints' style,
+    # A Times face for figures in a Times layout (the preprint in the closest prior preprints' style,
     # Times body text; their figures use serif labels). TeX Gyre Termes X ships with Tectonic's bundle (newtx).
     "font_files_serif": {"regular": "TeXGyreTermesX-Regular.otf", "bold": "TeXGyreTermesX-Bold.otf",
                          "italic": "TeXGyreTermesX-Italic.otf"},

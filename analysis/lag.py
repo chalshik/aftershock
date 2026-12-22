@@ -14,7 +14,7 @@ The server keeps only a histogram, so the comparison is between aggregates over 
   (FILE(harness/recorder.py:121-123)), on the API server's loop, so window boundaries drift under load; over a whole
   run that drift moves at most the few requests at the two ends.
 - **60 s windows** are a readout only (where in a run a gap appears). They are biased where TTFT trends, by about
-  the trend times the scrape delay (REG-26 rule F round 1, trace 1), so they never set the label.
+  the trend times the scrape delay, so they never set the label.
 
 Usage: `python -m analysis.lag` prints REG-26's table and its label.
 """

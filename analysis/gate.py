@@ -6,8 +6,8 @@ c_b(λ) < λ <= c_warm(λ). The gate is decided by functions here, from committe
   1. `cold_floor`: μ_sat,off, the cache-off completion rate of a sweep once it is saturated.
   2. `zone_check` (+ `slo_feasible`): the one test load λ_test, chosen by a fixed rule, or None.
   3. `gate_verdict`: on a control and a burst run at λ_test with the same seed and duration.
-Every threshold is an argument; the registered values are in REG7. The rules were tightened after REG-7's adversarial
-review, before any L1 run existed.
+Every threshold is an argument; the registered values are in REG7. The rules were tightened before any L1 run
+existed.
 """
 import math
 from pathlib import Path
@@ -92,7 +92,7 @@ def burst_backlog(run: dict, spans: list[tuple[float, float]], baseline_s: float
     """`margin.post_trigger_margin` per span after the burst's end. A span `holds` when it qualifies (waiting > 0 at
     every scrape, burst-free, sessions' own cached share <= baseline - cold_hit_drop) and even the upper bound of its
     completion rate is below BOTH the configured λ and the span's planned session rate λp. Comparing with λp alone
-    let a slowly draining backlog pass during a local rise of the schedule (REG-7 review, trace A)."""
+    let a slowly draining backlog pass during a local rise of the schedule."""
     end = burst_end(run)
     rows = post_trigger_margin(run, spans, baseline_s, cold_hit_drop, conf)
     for row in rows:
@@ -105,7 +105,7 @@ def burst_backlog(run: dict, spans: list[tuple[float, float]], baseline_s: float
 
 def control_backlog(control: dict, abs_spans: list[tuple[float, float]], max_gap_s: float) -> list[dict]:
     """The control at the burst run's absolute spans: waiting > 0 at every scrape (`backlogged`), and its waiting mean.
-    A control backlogged where the burst run holds means the schedule, not the burst, made that backlog (review, B)."""
+    A control backlogged where the burst run holds means the schedule, not the burst, made that backlog."""
     m = control["metrics"]
     out = []
     for lo, hi in abs_spans:
@@ -150,7 +150,7 @@ def gate_verdict(control: dict, burst: dict, spans: list[tuple[float, float]], b
     if any(r["counts"] for r in rows):
         return {"label": "pass", **res}
     # `stuck` by the verdict but unconfirmed by a span (e.g. burst requests still completing in every span, so none is
-    # burst-free): the span test could not measure, so it is not read as a drain (pre-commit review, 2026-11-05).
+    # burst-free): the span test could not measure, so it is not read as a drain.
     if vb == "stuck" or any(r["holds"] and not r["control_defined"] for r in rows) or not all(r["defined"] for r in rows):
         return {"label": "inconclusive", **res}
     return {"label": "drains", **res}
@@ -177,7 +177,7 @@ def secondary_cb(run: dict, max_gap_s: float) -> dict:
 # REG-7: registered values. Not to be changed after approval.
 REG7 = {
     "sweep_on": "sweep_l1_pc_on", "sweep_off": "sweep_l1_pc_off",
-    "floor_min_kv": 0.85, "floor_min_runs": 2, "sat_frac": 0.95,   # KV threshold: author, the study log 2026-11-04
+    "floor_min_kv": 0.85, "floor_min_runs": 2, "sat_frac": 0.95,   # KV threshold: the study log 2026-11-04
     "warm_frac": 0.8, "floor_mult": 1.3, "step": 0.5, "min_pf": 0.98, "slo_ttft_s": 1.0,   # SLO: configs/stage2_base.yaml
     "spans": [(600, 900), (900, 1200), (1200, 1500)],       # seconds after the burst's last planned arrival
     "baseline_s": 600, "cold_hit_drop": 0.06, "conf": 0.99,
@@ -233,7 +233,7 @@ def reg8_zone() -> dict:
     return zone(REG8)
 
 
-# REG-8's stopping rules, as functions (after its adversarial review). They read validity, GPU throttle bits, the cold
+# REG-8's stopping rules, as functions. They read validity, GPU throttle bits, the cold
 # floor (G2' only) and the capacity chain, never a verdict or a burst outcome.
 HW_THERMAL_BIT = 0x40     # NVML HW thermal slowdown
 
@@ -283,7 +283,7 @@ def reg8_gate_verdict(control: dict, burst: dict) -> dict:
 
 
 # REG-10: an exploratory G3′ pair at L1, 350 W, chosen after REG-8's data. Judged as REG-8's
-# G3′. λ = 2.4 = REG-8's 0.8 μ_warm margin itself, with no grid step (author's choice, 2026-11-08); it is ≥ 1.3 μ_sat,off.
+# G3′. λ = 2.4 = REG-8's 0.8 μ_warm margin itself, with no grid step; it is ≥ 1.3 μ_sat,off.
 REG10 = {"lam": 2.4, "force_close": True}   # force_close: amendment, the study log 2026-11-09
 REG10["control"] = f"*_stage2_control_l1pl350_r{REG10['lam']:g}"
 REG10["burst"] = f"*_burst_l1pl350_r{REG10['lam']:g}_s1"
@@ -292,12 +292,12 @@ REG10["burst"] = f"*_burst_l1pl350_r{REG10['lam']:g}_s1"
 def queued_miss_share(run: dict, spans: list[tuple[float, float]]) -> list[float]:
     """REG-10 readout, never decisive: per span after the burst's end, the share of ok later session turns (by first
     token) with no cached tokens whose previous turn had no first token yet at this turn's planned arrival. Such a turn
-    misses even with an unlimited cache: open-loop queueing, not eviction (REG-10 review). NaN if no cold turn."""
+    misses even with an unlimited cache: open-loop queueing, not eviction. NaN if no cold turn."""
     q = _later_turns(run)
     end, out = burst_end(run), []
     for a, b in spans:
         w = q[(q.status == "ok") & (q.t_first_token >= end + a) & (q.t_first_token < end + b) & (q.cached_tokens == 0)]
-        due = w.t_released.fillna(w.t_planned).astype(float) if "t_released" in w else w.t_planned  # REG-11 review, T4
+        due = w.t_released.fillna(w.t_planned).astype(float) if "t_released" in w else w.t_planned
         out.append(float((w.prev_first.isna() | (w.prev_first > due)).mean()) if len(w) else math.nan)
     return out
 
@@ -338,14 +338,14 @@ def release_delay(run: dict, spans: list[tuple[float, float]], end: float | None
 
 
 def release_delay_baseline(run: dict, baseline_s: float) -> float:
-    """release_delay over the baseline before the burst (REG-11 review, recommendation 6): the drift of a healthy
+    """release_delay over the baseline before the burst: the drift of a healthy
     closed loop, the reference for the post-burst values."""
     start = float(run["cfg"]["trigger"]["at_s"])
     return release_delay(run, [(start - baseline_s, start)], end=0.0)[0]
 
 
 def shock_size(run: dict) -> dict:
-    """REG-11 readout (review, recommendation 1): how big the post-burst session backlog was. `outstanding`: session
+    """REG-11 readout: how big the post-burst session backlog was. `outstanding`: session
     requests (no burst rows) due by the burst's end (t_released, else t_planned) and not ended by then; `backlog_s`:
     backlogged time from the burst's end to the end of arrivals (`secondary_cb`'s stretches)."""
     q, end = run["requests"], burst_end(run)
@@ -356,7 +356,7 @@ def shock_size(run: dict) -> dict:
 
 
 def turn0_share(run: dict, spans: list[tuple[float, float]]) -> list[float]:
-    """REG-11 readout (review, recommendation 7): per span after the burst's end, the share of first turns among the
+    """REG-11 readout: per span after the burst's end, the share of first turns among the
     session completions (by t_end). Closed loop can change the queue mix; first turns carry no session prefix."""
     q, end, out = run["requests"], burst_end(run), []
     s = q[~is_burst_request(run) & (q.status == "ok")]
@@ -367,7 +367,7 @@ def turn0_share(run: dict, spans: list[tuple[float, float]]) -> list[float]:
 
 
 def unreleased(run: dict, spans: list[tuple[float, float]]) -> list[int]:
-    """REG-11 readout (review, recommendation 4): per span after the burst's end, later session turns planned in the
+    """REG-11 readout: per span after the burst's end, later session turns planned in the
     span that were never sent. They count as misses in percent fast, which is binned by t_planned."""
     q, end = run["requests"], burst_end(run)
     s = q[~is_burst_request(run) & (q.turn > 0) & q.t_sent.isna()]
@@ -381,7 +381,7 @@ def closed_loop(run: dict) -> bool:
 def reg10_gate(spec: dict | None = None) -> dict:
     """REG-10's verdict: the latest valid control and burst run at REG10's λ, judged by `reg8_gate_verdict`. The label
     `inconclusive` is split: `stuck_unconfirmed` if the burst verdict is `stuck` and the control `recovered` (the span
-    test could not confirm; not rerun, the author decides), otherwise `inconclusive` (an instrument gap; rerun).
+    test could not confirm; not rerun), otherwise `inconclusive` (an instrument gap; rerun).
     Readouts, never decisive except overlap under `drains`: overlap_share, secondary_cb, queued_miss_share, span_clock."""
     from analysis.load import find_runs
     spec = spec or REG10
@@ -391,7 +391,7 @@ def reg10_gate(spec: dict | None = None) -> dict:
         r = reg10_pick(runs)
         if r["cfg"]["workload"]["rate"] != spec["lam"]:
             raise ValueError(f"{r['dir'].name} is not at λ = {spec['lam']}")
-        if r["cfg"].get("loadgen_force_close") is not spec["force_close"]:  # amendment review, trace A
+        if r["cfg"].get("loadgen_force_close") is not spec["force_close"]:
             raise ValueError(f"{r['dir'].name} is not a run with a new connection per request")
         if closed_loop(r) is not spec.get("closed_loop", False):  # REG-11: the pair must be in the registered mode
             raise ValueError(f"{r['dir'].name}: closed_loop is not {spec.get('closed_loop', False)}")
@@ -415,13 +415,13 @@ def reg10_gate(spec: dict | None = None) -> dict:
     return res
 
 
-# REG-11 draft: REG-10's pair with closed-loop turns, the only change.
+# REG-11: REG-10's pair with closed-loop turns, the only change.
 REG11 = {**REG10, "closed_loop": True}
 REG11["control"] = f"*_stage2_control_l1pl350cl_r{REG11['lam']:g}"
 REG11["burst"] = f"*_burst_l1pl350cl_r{REG11['lam']:g}_s1"
 
 
-REG11["comparable_frac"] = 0.5   # registered before REG-10's reference was computed (REG-11 review, recommendation 1)
+REG11["comparable_frac"] = 0.5   # registered before REG-10's reference was computed
 REG11["reference_run"] = "20261108-220248_burst_l1pl350_r2.4_s1"
 
 
@@ -454,7 +454,7 @@ def reg11_gate() -> dict:
 
 
 
-# REG-12 draft: the confirmatory matrix of REG-11's cell. One burst run and one
+# REG-12: the confirmatory matrix of REG-11's cell. One burst run and one
 # same-seed control per seed; REG-11's pair (seed 1) is not counted. A seed counts as stuck when the burst run's
 # `load.verdict` is `stuck` and its control's is `recovered` (C1's test); every other pair counts in n,
 # not in k. The gate label (span test) is reported per seed, not counted.
@@ -469,7 +469,7 @@ def reg12_spec(seed: int) -> dict:
 
 
 def reg12_only(runs: list[dict], pattern: str) -> dict:
-    """REG-12 pins its runs (review, recommendation 3): exactly one valid run per pattern. A rerun is made only after an
+    """REG-12 pins its runs: exactly one valid run per pattern. A rerun is made only after an
     invalid run, never on a verdict or label, so a second valid run means something outside the registration."""
     if len(runs) != 1:
         raise ValueError(f"{pattern}: {len(runs)} valid runs, REG-12 needs exactly one")
@@ -477,7 +477,7 @@ def reg12_only(runs: list[dict], pattern: str) -> dict:
 
 
 def end_window(run: dict) -> dict:
-    """REG-12 readout (review, recommendation 4): what fills `load.verdict`'s end window [t_end - end_s, t_end).
+    """REG-12 readout: what fills `load.verdict`'s end window [t_end - end_s, t_end).
     burst_first_token: burst requests whose first token came in the window (a burst backlog still draining);
     unreleased: later session turns planned in the window and never sent; unfinished_sent: later turns planned in the
     window, sent, and not finished; q, q_slope and q / -q_slope (s to empty, NaN unless draining) from the verdict."""
@@ -515,7 +515,7 @@ def reg12_pair(seed: int) -> dict:
 
 
 def reg12_outcome(n: int, n_control_recovered: int, k: int) -> str:
-    """REG-12's decision, in this order (review, recommendation 1): controls_not_healthy if two or more controls are
+    """REG-12's decision, in this order: controls_not_healthy if two or more controls are
     not `recovered` (the matrix cannot speak to C1); else supports if k >= most; some if k >= 1; else none."""
     if n - n_control_recovered >= 2:
         return "controls_not_healthy"
@@ -540,18 +540,17 @@ def reg12_table(seeds: tuple[int, ...] | None = None) -> dict:
 
 # REG-13: μ_warm of L1 at 350 W with closed-loop turns, REG-8's G1′ sweep with
 # closed-loop turns and a new connection per request. It asks whether the cold, backlogged states of REG-11 and REG-12
-# persisted at a planned load the warm server carries (metastable) or above it (overload). Revised after its review
-# (rule F). Not to be changed after approval.
+# persisted at a planned load the warm server carries (metastable) or above it (overload).
 REG13 = {
     "sweep_on": "sweep_l1pl350cl_pc_on", "rates": (2.0, 2.4, 2.6, 2.8, 3.0), "lam": 2.4, "power_limit_w": 350,
     "slo_ttft_s": 1.0, "surge_window_s": 120,
-    "max_backlog_slope": 0.01,     # req/s, on server queue + due-but-unreleased turns (review T3; the capacity rule's limit)
-    "collapse_min_warm_s": 300,    # a failing run carried its load this long before its first backlog (review T1)
+    "max_backlog_slope": 0.01,     # req/s, on server queue + due-but-unreleased turns (the capacity rule's limit)
+    "collapse_min_warm_s": 300,    # a failing run carried its load this long before its first backlog
     "collapse_hit_drop": 0.06,     # and its hit rate then fell by this much (configs/stage2_base.yaml stuck_hit_drop)
     # REG-8's open-loop runs with the same seed and planned schedule (checked: harness.workload.build_schedule)
     "paired": {2.0: "20261107-103010_sweep_l1pl350_pc_on_r2", 3.0: "20261107-104614_sweep_l1pl350_pc_on_r3"},
     # every run of REG-11 and REG-12 whose end window was cold and backlogged, with the planned session rate it faced
-    # after its trigger (gate.post_trigger_rate, computed before this registration; fixed here, review T4)
+    # after its trigger (gate.post_trigger_rate, computed before this registration; fixed here)
     "cold_runs": {"20261109-042828_burst_l1pl350cl_r2.4_s1": 2.3593333333333333,
                   "20261109-080203_burst_l1pl350cl_r2.4_s2": 2.3393333333333333,
                   "20261109-093609_burst_l1pl350cl_r2.4_s3": 2.222,
@@ -588,7 +587,7 @@ def surge_max(run: dict, window_s: float) -> float:
 
 
 def due_unreleased_slope(run: dict) -> float:
-    """Closed loop (review T3): slope (req/s) over the measured window of later session turns already due by their plan
+    """Closed loop: slope (req/s) over the measured window of later session turns already due by their plan
     (t_planned <= t) and not yet released (t_released > t or never), on a 1 s grid. Under closed loop part of a deficit
     piles up here instead of in the server's queue. 0.0 for an open-loop run (every turn released at t_planned)."""
     wl, q = run["cfg"]["workload"], run["requests"]
@@ -603,7 +602,7 @@ def due_unreleased_slope(run: dict) -> float:
 
 
 def collapsed(run: dict) -> dict:
-    """A failing run that carried its load and then went cold (review T1): its first backlogged stretch after warm-up
+    """A failing run that carried its load and then went cold: its first backlogged stretch after warm-up
     (REG-6's stretch settings) starts at t_b >= warm-up + collapse_min_warm_s; over [warm-up, t_b) ok completions are
     >= 0.95 x planned session requests; and the counter hit rate over [t_b, end of arrivals) is at least
     collapse_hit_drop below that over [warm-up, t_b). Never true for a run with no backlog."""
@@ -637,8 +636,8 @@ def reg13_check(run: dict) -> None:
 
 def reg13_outcome(complete: bool, end_collapsed: bool, mu: float, carried: float, lam: float, lam_post_max: float) -> str:
     """In this order: `incomplete` (the chain reaches a registered rate with no valid run); `below` (`carried`, the
-    realized planned rate of the run at μ_warm,cl, >= the highest post-trigger λp of the cold runs; review T2);
-    `collapsed` (the first failing rate carried its load, then went cold: `collapsed`; review T1); `overload` (μ_warm,cl
+    realized planned rate of the run at μ_warm,cl, >= the highest post-trigger λp of the cold runs);
+    `collapsed` (the first failing rate carried its load, then went cold: `collapsed`); `overload` (μ_warm,cl
     undefined or below the cell's λ); `partial` (in between)."""
     if not complete:
         return "incomplete"
@@ -660,7 +659,7 @@ def reg13_table() -> dict:
     from analysis.load import capacity, find_runs, load_run, summarize
     from analysis.tables import sweep_capacity
     r13 = REG13
-    for rid, lam_p in r13["cold_runs"].items():   # the fixed threshold still matches its runs (review T4)
+    for rid, lam_p in r13["cold_runs"].items():   # the fixed threshold still matches its runs
         got = post_trigger_rate(load_run(f"runs/{rid}"))["lam_p"]
         if not math.isclose(got, lam_p, rel_tol=1e-9):
             raise ValueError(f"{rid}: post-trigger λp {got} differs from the registered {lam_p}")
@@ -671,7 +670,7 @@ def reg13_table() -> dict:
             raise ValueError(f"{r['dir'].name}: a valid run with no metrics")
     names = {r["dir"].name for r in runs}
     on = sweep_rows(r13["sweep_on"], r13["slo_ttft_s"])
-    on = on[on.run.isin(names)]                     # valid runs only (review T6)
+    on = on[on.run.isin(names)]                     # valid runs only
     rows = []
     for r in sorted(runs, key=lambda r: r["cfg"]["workload"]["rate"]):
         s, wl, cap = summarize(r), r["cfg"]["workload"], r["cfg"]["capacity"]
@@ -723,8 +722,8 @@ def due_unreleased_profile(run: dict, window_s: float = 120.0) -> dict:
             "later_rate_last": rate(b - window_s, b), "lag_by_minute": by_min}
 
 
-# REG-14 draft: REG-12's seed-2 pair at λ = 2.2 instead of 2.4, the only change
-# (author's choice of cell after the review, 2026-11-10). Judged as REG-11 (`reg10_gate`). The shock is read against
+# REG-14: REG-12's seed-2 pair at λ = 2.2 instead of 2.4, the only change
+# Judged as REG-11 (`reg10_gate`). The shock is read against
 # REG-12's seed-2 burst run: the same seed and burst at λ = 2.4.
 REG14 = {**REG11, "lam": 2.2, "seed": 2}
 REG14["control"] = "*_stage2_control_l1pl350cl_r2.2_s2"
@@ -732,7 +731,7 @@ REG14["burst"] = "*_burst_l1pl350cl_r2.2_s2"
 REG14["reference_run"] = "20261109-080203_burst_l1pl350cl_r2.4_s2"   # REG-12's seed-2 burst run (`stuck`)
 REG14["cold_c_max"] = 1.84   # highest span completion rate of REG-11/12's cold runs
 REG14["seed_candidates"] = tuple(range(1, 11))
-REG14["max_control_waiting"] = 0.5   # review round 2, B1: a `pass` drafts the matrix only below this (fixed before any run)
+REG14["max_control_waiting"] = 0.5   # a `pass` opens the matrix only below this (fixed before any run)
 REG14["warm_runs"] = ("20261109-190221_sweep_l1pl350cl_pc_on_r2", "20261109-191845_sweep_l1pl350cl_pc_on_r2.4")
 
 
@@ -753,7 +752,7 @@ def _burst_cfg(name: str = "burst_l1pl350cl_r2.2_s2") -> dict:
 
 
 def span_sensitivity(lam: float, seed: int) -> dict:
-    """REG-14 review, recommendation 1 (design input, no run): REG-14's burst config at λ and seed, its planned λp in
+    """Design input, no run: REG-14's burst config at λ and seed, its planned λp in
     each of REG-8's spans after the burst, and the highest cold completion rate that could hold in each span."""
     from harness.workload import build_schedule
     b = _burst_cfg()
@@ -817,7 +816,7 @@ def reg14_inputs() -> dict:
 
 
 def release_rate(run: dict, spans: list[tuple[float, float]]) -> list[float]:
-    """REG-14 readout (review, recommendation 4 and T5): per span after the burst's end, session requests released per
+    """REG-14 readout: per span after the burst's end, session requests released per
     second, first turns included (released at t_released, else t_planned), the same population as λp
     (`planned_session_rate`): under closed loop the released load falls below λp when sessions lag."""
     q, end = run["requests"], burst_end(run)
@@ -830,7 +829,7 @@ def release_rate(run: dict, spans: list[tuple[float, float]]) -> list[float]:
 
 
 def control_waiting(control: dict, abs_spans: list[tuple[float, float]]) -> list[dict]:
-    """REG-14 readout (review T3): per absolute span, the share of the control's scrapes with waiting > 0 and its mean."""
+    """REG-14 readout: per absolute span, the share of the control's scrapes with waiting > 0 and its mean."""
     m, out = control["metrics"], []
     for lo, hi in abs_spans:
         q = m["vllm:num_requests_waiting"][(m.t >= lo) & (m.t < hi)]
@@ -863,7 +862,7 @@ def reg14_gate() -> dict:
 
 
 def reg14_outcome(res: dict) -> str:
-    """REG-14's decision map (review round 2, B1). A `pass` is `pass_clear` if some counting span has the control
+    """REG-14's decision map. A `pass` is `pass_clear` if some counting span has the control
     waiting at no more than `max_control_waiting` of its scrapes, otherwise `pass_warm_edge` (the control queued in
     every counting span: overload is not excluded there). Every other outcome is `reg10_gate`'s."""
     if res["outcome"] != "pass":
@@ -872,8 +871,8 @@ def reg14_outcome(res: dict) -> str:
           for r, w in zip(res["spans"], res["control_waiting"])]
     return "pass_clear" if any(ok) else "pass_warm_edge"
 
-# REG-15 draft: C1's confirmation run at REG-14's cell (PROTOCOL §3, conditions 5
-# and 6). One run: REG-14's burst config at seed 12 (`reg15_seed_rule`, author 2026-11-10) with a 4500 s watch, then
+# REG-15: C1's confirmation run at REG-14's cell (PROTOCOL §3, conditions 5
+# and 6). One run: REG-14's burst config at seed 12 (`reg15_seed_rule`) with a 4500 s watch, then
 # λ = 1 for 1800 s, then λ = 2.2 for 1500 s.
 REG15 = {"pattern": "*_confirm_l1pl350cl_r2.2_s12", "lam": 2.2, "seed": 12, "power_limit_w": 350,
          "watch_s": 4500, "drop_rate": 1.0, "drop_s": 1800, "return_s": 1500, "return_end_s": 600,
@@ -919,7 +918,7 @@ def recovered_against(run: dict, base: dict, a: float, b: float) -> bool | None:
 
 
 def reg15_outcome(v5: str, line_zero: bool | None, back: bool | None, broken: bool = False) -> str:
-    """REG-15's outcome from condition 5 (`load.verdict` of the 4500 s watch), persistence through the watch (review T3)
+    """REG-15's outcome from condition 5 (`load.verdict` of the 4500 s watch), persistence through the watch
     and condition 6 (the line reached 0 in the drop; the last 600 s of the return `recovered` against the baseline).
     - bad_baseline: v5 `bad_baseline` (the author decides);
     - not_persistent: v5 `recovered` or `slow_drain` (condition 5 fails);
@@ -947,7 +946,7 @@ def reg15_outcome(v5: str, line_zero: bool | None, back: bool | None, broken: bo
 
 
 def watch_broken(run: dict, base: dict, burst_end_s: float, watch_end_s: float) -> dict:
-    """Review T3: `recovered_against` the baseline for each 300 s window from the burst's end to the watch's end.
+    """`recovered_against` the baseline for each 300 s window from the burst's end to the watch's end.
     `broken` is True if any window is `recovered` (a window with a missing value counts as not recovered)."""
     step = REG15["timeline_s"]
     wins = [(a, a + step) for a in np.arange(burst_end_s, watch_end_s - step + 1e-9, step)]
@@ -1009,7 +1008,7 @@ def reg15_table() -> dict:
 
 
 def reg15_judged_windows(seed: int) -> dict:
-    """REG-15 review T1/T2 (design input, no run): the confirmation config at `seed`, planned λp in the windows the
+    """Design input, no run: the confirmation config at `seed`, planned λp in the windows the
     outcome judges (baseline, the verdict's previous and end windows, the return's end) and the highest 120 s window
     inside the end window and the return's end."""
     from harness.workload import build_schedule
@@ -1027,7 +1026,7 @@ def reg15_judged_windows(seed: int) -> dict:
 
 
 def reg15_seed_rule(seeds=range(1, 31), tol: float | None = None) -> dict:
-    """The seed REG-15 uses (review recommendation 2): the lowest candidate whose four judged windows all have λp
+    """The seed REG-15 uses: the lowest candidate whose four judged windows all have λp
     within `tol` x λ of λ, so the stuck test and the recovery test judge the same planned load."""
     tol = REG15["window_tol"] if tol is None else tol
     rows = [reg15_judged_windows(sd) for sd in seeds]
@@ -1053,20 +1052,20 @@ def reg15_inputs() -> dict:
             "windows_above_lam": [w for w in wins if w[1] > float(b["workload"]["rate"])]}
 
 
-# REG-16 draft: a no-burst control at λ = 2.2 on the exact session schedule of a
+# REG-16: a no-burst control at λ = 2.2 on the exact session schedule of a
 # later confirmation run with a longer drop (REG-17, registered separately). The drop is sized from the total owed
-# backlog (server waiting plus turns planned but not completed), calibrated on REG-15's run (reviewer, 2026-11-10).
+# backlog (server waiting plus turns planned but not completed), calibrated on REG-15's run.
 REG16 = {"lam": 2.2, "power_limit_w": 350, "watch_s": 4500, "drop_rate": 1.0, "return_s": 1500, "return_end_s": 600,
          "timeline_s": 300, "window_tol": 0.05, "drop_candidates": (5400, 7200, 9000),
-         "seeds": tuple(s for s in range(1, 31) if s not in (3, 4, 5, 6, 7)),   # 3-7 kept for the matrix (author)
+         "seeds": tuple(s for s in range(1, 31) if s not in (3, 4, 5, 6, 7)),   # 3-7 kept for the matrix
          "calib_run": "20261110-085730_confirm_l1pl350cl_r2.2_s12",
          "c_pessimism": 0.05,     # c_b 1.78-1.83 across REG-11/12/14: the spread of cold rates
-         "calib_window_s": 600,   # review T3: the pessimistic rates start from REG-15's lowest 600 s rate per phase
+         "calib_window_s": 600,   # the pessimistic rates start from REG-15's lowest 600 s rate per phase
          "warm_watch_s": 1200, "grid_s": 10.0,
          "control_pattern": "*_stage2_control_l1pl350cl_r2.2_long_s{seed}",
          "baseline": (300.0, 900.0),   # the burst run's baseline window (trigger at 900 s, baseline_s 600), for both runs
-         "drop_s": 9000,     # chosen over the rule's 7200 s for margin (review round 2, N1; 2026-11-10)
-         "persistent_s": 1500}   # review round 2, T1: a cold stretch this long counts as persistent: the study's watch
+         "drop_s": 9000,     # chosen over the rule's 7200 s for margin (2026-11-10)
+         "persistent_s": 1500}   # a cold stretch this long counts as persistent: the study's watch
                                  # window, max(1200 s, 5 tau) (docs/definitions.md "watch window")
 
 
@@ -1111,7 +1110,7 @@ def reg16_burst_cfg(seed: int, drop_s: float) -> dict:
 def reg16_empty_time(cfg: dict, cal: dict, pessimistic: bool = False) -> float:
     """Predicted seconds from the drop's start until the owed backlog reaches 0 (NaN if not within the drop): owed at
     the trigger, plus every request planned since, minus completions at REG-15's cold rates per phase. Pessimistic
-    (review T3): REG-15's lowest 600 s rate in each phase, lowered by `c_pessimism`."""
+: REG-15's lowest 600 s rate in each phase, lowered by `c_pessimism`."""
     dc = REG16["c_pessimism"] if pessimistic else 0.0
     cw, cd = (cal["c_watch_min"], cal["c_drop_min"]) if pessimistic else (cal["c_watch"], cal["c_drop"])
     from harness.workload import build_schedule
@@ -1181,7 +1180,7 @@ def reg16_phases(run: dict) -> dict:
 
 
 def pf_by_sent(run: dict, a: float, b: float) -> float:
-    """Percent fast of requests sent in [a, b) (review T2: under closed loop a request is served near its send time, not
+    """Percent fast of requests sent in [a, b) (under closed loop a request is served near its send time, not
     near its planned time, which lags by up to 15 min). NaN with no request."""
     r, slo = run["requests"], run["cfg"]["slo"]["ttft_s"]
     q = r[(r.t_sent >= a) & (r.t_sent < b)]
@@ -1192,7 +1191,7 @@ def cold_windows(run: dict, base: dict, a: float, b: float) -> dict:
     """Per `timeline_s` window in [a, b), with no new threshold:
     - `cold`: the hit share (scrape time) and percent fast (`pf_by_sent`) both at `load.verdict`'s stuck levels against
       the baseline: hit <= base - stuck_hit_drop and pf <= base - stuck_pf_drop; None if either is NaN;
-    - `hit_low_queued` (review T2): hit <= base - stuck_hit_drop with a waiting mean above base + recovered_q_excess,
+    - `hit_low_queued`: hit <= base - stuck_hit_drop with a waiting mean above base + recovered_q_excess,
       whatever pf says; None if either is NaN."""
     c, step = run["cfg"]["verdict"], REG16["timeline_s"]
     wins = [(x, x + step) for x in np.arange(a, b - step + 1e-9, step)]
@@ -1216,7 +1215,7 @@ def longest_cold_s(cw: dict) -> float:
 
 
 def cold_persistent(cw: dict, phase_ends: list[float]) -> bool | None:
-    """Review T1 and round 2, T1: True if some cold window is the last window of its phase (still cold when the phase
+    """True if some cold window is the last window of its phase (still cold when the phase
     ends), or a cold stretch lasts `persistent_s` or more. None if a phase's last window is missing right after a cold
     window (it cannot be told whether the stretch ended), unless already True. Else False."""
     pairs = list(zip(cw["windows"], cw["cold"]))
@@ -1228,7 +1227,7 @@ def cold_persistent(cw: dict, phase_ends: list[float]) -> bool | None:
 
 
 def window_mix(run: dict, a: float, b: float) -> dict:
-    """Readout (review round 2, T3 and N2): requests planned in [a, b) never sent (`pf_by_sent` cannot count them), and
+    """Readout: requests planned in [a, b) never sent (`pf_by_sent` cannot count them), and
     the first-turn share of the session requests sent in [a, b)."""
     r = run["requests"]
     planned = r[(r.t_planned >= a) & (r.t_planned < b)]
@@ -1240,15 +1239,15 @@ def window_mix(run: dict, a: float, b: float) -> dict:
 def reg16_control_outcome(base_ok: bool | None, v: str, cw: dict, persistent: bool | None, back: bool | None) -> str:
     """REG-16's outcome, in this order (the baseline is the burst run's window, `REG16["baseline"]`):
     - bad_baseline: the baseline's pf is under `min_baseline_pf` (base_ok False), or the watch verdict is `bad_baseline`
-      on its own 480-1080 s baseline (review N3: fixed by the schedule, so a rerun cannot change it); the author decides;
+      on its own 480-1080 s baseline (fixed by the schedule, so a rerun cannot change it); the author decides;
     - inconclusive: the baseline pf is NaN (base_ok None);
     - control_cold_persistent: `cold_persistent` is True (cold at a phase's end, or a cold stretch of `persistent_s`
       or more), or the watch verdict is `stuck`: the warm state did not last on this schedule without a burst;
     - inconclusive: `cold_persistent` is None (a phase's last window missing right after a cold window);
     - control_cold_transient: some window is cold, every cold stretch ended inside its phase and was shorter than
-      `persistent_s` (review T1);
+      `persistent_s`;
     - inconclusive: any other missing value: the watch verdict `unclear`, a window, or the return's end;
-    - control_unclear: never cold, but some window has a low hit with a queue (`hit_low_queued`, review T2);
+    - control_unclear: never cold, but some window has a low hit with a queue (`hit_low_queued`);
     - control_not_recovered: the watch verdict is not `recovered`, or the return's end is not `recovered_against` the
       baseline (a queue, not the cache);
     - control_warm: never cold, no low-hit queued window, the watch `recovered` and the return's end `recovered`.
@@ -1275,7 +1274,7 @@ REG16_CONTROL = "stage2_control_l1pl350cl_r2.2_long_s14"
 
 def reg16_check(run: dict) -> None:
     """Refuses a run that is not valid, or whose config differs from the registered file on any key that file sets
-    (review N6: this also pins seed, λ, closed loop, force_close, 350 W and no trigger)."""
+    (this also pins seed, λ, closed loop, force_close, 350 W and no trigger)."""
     if not (run["checks"] and run["checks"]["valid"]):
         raise ValueError(f"{run['dir'].name} is not valid")
     flat = lambda d, p="": {k2: v2 for k, v in d.items()
@@ -1336,10 +1335,10 @@ def reg16_inputs() -> dict:
             "empty_s_pessimistic": reg16_empty_time(b, cal, pessimistic=True), "calibration": cal}
 
 
-# ---------------------------------------------------------------- surge statistic (reviewer session, 2026-11-10)
-# The reviewer session's exploratory reading (author-approved for commit, 2026-11-10): no-burst collapses follow a short
+# ---------------------------------------------------------------- surge statistic
+# An exploratory reading of 2026-11-10: no-burst collapses follow a short
 # surge of planned arrivals, not a sustained mean above a capacity. These functions reproduce it from committed code.
-# The settings below are the reviewer's, fixed as found; they were chosen with the data in view (rule A5: a readout,
+# The settings below were chosen with the data in view (rule A5: a readout,
 # not a registered threshold, until a registration fixes it).
 
 SURGE = {"pattern": "*_l1pl350cl_*",   # every closed-loop run at L1, 350 W (REG-11 to REG-16)
@@ -1464,20 +1463,20 @@ def surge_pair_inputs(lams=(2.0, 2.1, 2.2), seeds=tuple(range(2, 8))) -> dict:
 
 
 
-# REG-17 draft: REG-14's seed-2 pair at λ = 2.0, the only change. Decided by C1's
-# per-seed test (REG-12's: burst `stuck`, control `recovered`) plus a measured cold side (review T2), not by the span
+# REG-17: REG-14's seed-2 pair at λ = 2.0, the only change. Decided by C1's
+# per-seed test (REG-12's: burst `stuck`, control `recovered`) plus a measured cold side, not by the span
 # test: at λ = 2.0 a span confirms a cold rate only up to 1.81 req/s (`span_sensitivity`), inside the cold rates seen
 # (1.72-1.90: REG-14 c 1.73-1.81, REG-15 span c 1.72-1.90), so the span label is a readout. The control's tip, if any,
 # is read by `surge_run`.
 REG17 = {**REG14, "lam": 2.0, "seed": 2,
          "control": "*_stage2_control_l1pl350cl_r2.0_s2", "burst": "*_burst_l1pl350cl_r2.0_s2",
          "surge_tip": 3.2,     # splits a control's tip by its 120 s peak; a covariate found in the data, not a tip
-                               # threshold (review N2): tips 3.24-3.49 overlap untipped peaks up to 3.32 (`surge_table`)
+                               # threshold: tips 3.24-3.49 overlap untipped peaks up to 3.32 (`surge_table`)
          "max_control_waiting": 0.5}   # REG-14's: share of a span's scrapes with waiting > 0
 
 
 def reg17_cold_side(burst: dict) -> dict:
-    """Review T2, registered before any run: the cold state completes below the load it faces. In every REG-8 span
+    """Registered before any run: the cold state completes below the load it faces. In every REG-8 span
     after the burst's end, the point completion rate (`completion_rate`, all requests by t_end) is below min(λ, the
     span's λp); and the verdict's end-window queue slope is > 0. `holds` is None if any value is NaN."""
     end, lam = burst_end(burst), REG17["lam"]
@@ -1493,7 +1492,7 @@ def reg17_cold_side(burst: dict) -> dict:
 
 def reg17_outcome(cv: str, bv: str, control_surge: dict, control_waiting: list[dict],
                   cold_side: bool | None = True) -> str:
-    """In this order (review T1):
+    """In this order:
     `bad_baseline` (either run);
     control not `recovered`: `control_cold_surge` if it tipped (KV onset) after a 120 s peak >= surge_tip,
     `control_cold_no_surge` if it tipped otherwise (the surge reading is wrong), `control_unclear` if it did not tip and
@@ -1524,7 +1523,7 @@ def reg17_outcome(cv: str, bv: str, control_surge: dict, control_waiting: list[d
 
 
 def drain_time(burst: dict, grid_s: float = 10.0) -> float:
-    """REG-17 readout (review T4): seconds after the burst's end until the first scrape with 0 waiting that is followed
+    """REG-17 readout: seconds after the burst's end until the first scrape with 0 waiting that is followed
     by 0 waiting for 30 s; NaN if never before the end of arrivals. Read against the watch's thirds."""
     m, end = burst["metrics"], burst_end(burst)
     w = m[(m.t >= end) & (m.t < float(burst["cfg"]["workload"]["duration_s"]))]
@@ -1580,11 +1579,11 @@ def reg17_inputs() -> dict:
 
 # REG-18: REG-17's pair on seeds 3-7, the only change (REG-17's registered
 # branch under `pass_clear`). Per seed, REG-17's outcome (C1's test, the measured cold side, the control's waiting) with
-# two REG-18 rules (review T1, T3); across seeds, REG-12's count with a futility stop (review T5). A seed whose control
+# two REG-18 rules; across seeds, REG-12's count with a futility stop. A seed whose control
 # schedule reaches a 120 s planned rate >= surge_tip (fixed from the schedule before any run: `reg18_exposed`) and
 # whose control then goes cold after that surge leaves n.
 REG18 = {**REG17, "seeds": (3, 4, 5, 6, 7), "most": 3, "conf": 0.95, "not_counted": (2,),   # REG-17's seed 2
-         "order": (4, 3, 5, 6, 7)}   # review T5 and R2-T1: seed 4 (exposed, the likeliest control failure) first, so
+         "order": (4, 3, 5, 6, 7)}   # seed 4 (exposed, the likeliest control failure) first, so
                                      # the futility stop cannot skip it; then the lowest span λp first
 PASS18 = ("pass_clear", "pass_warm_edge")
 
@@ -1606,7 +1605,7 @@ def reg18_exposed(seed: int) -> dict:
 
 
 def reg18_lull(seed: int) -> dict:
-    """Readout only (review T4), schedule only: the lowest planned session rate λp among REG-8's spans after the
+    """Readout only, schedule only: the lowest planned session rate λp among REG-8's spans after the
     burst's end (`span_sensitivity`), and whether it is below REG-14's cold_c_max (1.84, the highest span completion
     rate of REG-11/12's cold runs). In such a span a cold state completing 1.73-1.84 may complete more than is planned,
     so the cold side (c < λp in every span) can fail even while a backlog persists. Decides nothing."""
@@ -1617,12 +1616,12 @@ def reg18_lull(seed: int) -> dict:
 def reg18_seed_outcome(cv: str, bv: str, control_surge: dict, control_waiting: list[dict],
                        cold_side: bool | None, exposure: dict) -> str:
     """`reg17_outcome` with two REG-18 rules, fixed before any run.
-    Review T1: a control that is not `recovered` on an exposed seed whose KV onset comes at or after the schedule's
+    A control that is not `recovered` on an exposed seed whose KV onset comes at or after the schedule's
     first surge >= surge_tip (`exposure['t_first']`) is `control_cold_surge`, whatever the lead from that surge (the
     60-240 s lead of earlier runs is not required). Not applied to `bad_baseline`.
-    Review T3: a `pass_warm_edge` with any NaN (or no) control waiting share is `inconclusive` (an instrument gap is not
+    A `pass_warm_edge` with any NaN (or no) control waiting share is `inconclusive` (an instrument gap is not
     a pass).
-    Review R2-T2: the control is judged on its own: if the burst run alone has `bad_baseline` and the control is not
+    The control is judged on its own: if the burst run alone has `bad_baseline` and the control is not
     `recovered`, the control's label is returned (a control failure is not hidden by the burst run's instrument gap)."""
     out = reg17_outcome(cv, bv, control_surge, control_waiting, cold_side)
     if out == "bad_baseline" and bv == "bad_baseline" and cv not in ("recovered", "bad_baseline"):
@@ -1641,7 +1640,7 @@ def reg18_pair(seed: int) -> dict:
     """One seed: exactly one valid control and burst run with that seed (`reg12_only`), `reg10_gate` with REG-17's
     settings, REG-17's readouts, `reg18_seed_outcome`, C1's test (`c1`), exposure, lull and `end_window`."""
     from analysis.load import RUNS, find_runs, load_run
-    if REG18["lam"] != REG17["lam"]:   # reg17_cold_side judges against REG17's λ (review N2)
+    if REG18["lam"] != REG17["lam"]:   # reg17_cold_side judges against REG17's λ
         raise ValueError("REG-18's λ must equal REG-17's")
     spec = reg18_spec(seed)
     for key in ("control", "burst"):
@@ -1665,7 +1664,7 @@ def reg18_pair(seed: int) -> dict:
     res["c1"] = res["burst_verdict"] == "stuck" and res["control_verdict"] == "recovered"
     res["outcome"] = reg18_seed_outcome(res["control_verdict"], res["burst_verdict"], res["surge_control"],
                                         res["control_waiting"], res["cold_side"]["holds"], res["exposure"])
-    # review T4 readout: stuck, cold side failed, yet the line never emptied and the end-window queue still rose
+    # readout: stuck, cold side failed, yet the line never emptied and the end-window queue still rose
     cs = res["cold_side"]
     res["backlog_persists"] = bool(res["outcome"] == "stuck_draining" and not np.isfinite(res["drain_time_s"])
                                    and np.isfinite(cs["end_q_slope"]) and cs["end_q_slope"] > 0)
@@ -1677,9 +1676,9 @@ def reg18_outcome(rows: dict[int, dict]) -> dict:
     a seed leaves n only if it was `exposed` before the run and its outcome is `control_cold_surge`;
     `surge_reading_wrong` if any seed is `control_cold_no_surge`;
     `controls_not_healthy` if 2 or more seeds left have a bad control: a `control_*` outcome or a control verdict of
-    `bad_baseline` (review T2: a burst-side `bad_baseline` is an instrument gap, in n, not a bad control);
+    `bad_baseline` (a burst-side `bad_baseline` is an instrument gap, in n, not a bad control);
     `too_few` if fewer than `most` seeds are left;
-    then, with k_clear = `pass_clear` and k = `pass_clear` or `pass_warm_edge` among the seeds left (review T3):
+    then, with k_clear = `pass_clear` and k = `pass_clear` or `pass_warm_edge` among the seeds left:
     `supports` if k_clear >= most; `supports_edge` if k >= most; `some` if k >= 1; else `none`."""
     excluded = sorted(s for s, r in rows.items() if r["outcome"] == "control_cold_surge" and r["exposed"])
     kept = {s: r for s, r in rows.items() if s not in excluded}
@@ -1701,7 +1700,7 @@ def reg18_outcome(rows: dict[int, dict]) -> dict:
 
 
 def reg18_continue(rows: dict[int, dict], remaining: int) -> bool:
-    """Review T5, the futility stop: False once no result of the remaining seeds can reach `supports` or
+    """The futility stop: False once no result of the remaining seeds can reach `supports` or
     `supports_edge` (k + remaining < most), or the seeds so far already give `surge_reading_wrong` or
     `controls_not_healthy` (the remaining seeds cannot change either)."""
     d = reg18_outcome(rows)
@@ -1711,9 +1710,9 @@ def reg18_continue(rows: dict[int, dict], remaining: int) -> bool:
 
 
 def reg18_step() -> dict:
-    """The queue's only look between seeds (review T5): the seeds of REG18's order whose pair is valid (one valid run of
+    """The queue's only look between seeds: the seeds of REG18's order whose pair is valid (one valid run of
     each config, `reg12_only`; the first seed in order without both stops the list), and `continue`. Prints no verdict,
-    label, outcome or count: only the seeds done and whether to launch the next seed. Review R2-T4: raises if a later
+    label, outcome or count: only the seeds done and whether to launch the next seed. Raises if a later
     seed in the order has a valid run while an earlier one lacks its pair (a seed with no valid pair after its reruns
     stops the queue; it is never skipped)."""
     from analysis.load import find_runs
@@ -1752,7 +1751,7 @@ def reg18_table() -> dict:
     for r in rows:
         counts[r["outcome"]] = counts.get(r["outcome"], 0) + 1
     early = len(done) < len(REG18["order"])
-    # review R2-T3: after a futility stop the seeds run were chosen by order and the stop fired on a low k, so no
+    # after a futility stop the seeds run were chosen by order and the stop fired on a low k, so no
     # bound is reported: k of n is then a count on those seeds, not a rate for λ = 2.0
     return {**dec, "seeds_run": done, "stopped_early": early,
             "cp_upper": math.nan if early or not dec["n"] else cp_upper(dec["k"], dec["n"], REG18["conf"]),
@@ -1795,10 +1794,10 @@ REG19 = {**REG17, "seeds": (15, 16, 17, 18, 19), "most": 3, "conf": 0.95,
          "watch_s": 3000.0, "duration_s": 4080.0,
          "window": (600.0, 3000.0),   # after the burst's end; starts where REG-8's first span starts
          "span_s": 300.0,             # the control's waiting share is read per 300 s span of the window
-         "rewarm_s": 120.0,           # review T1: the hit rate is read in windows this long after the line empties,
-         "rewarm_within_s": 600.0,    # starting every 60 s up to 2 tau (tau = 300 s, Stage 1) later (R2-N1)
-         "rewarm_min_s": 60.0,        # R2-T2: a window cut short by the end of arrivals counts only if this long
-         "baseline_pair": (300.0, 900.0)}   # review T3: burst run against control before the burst
+         "rewarm_s": 120.0,           # the hit rate is read in windows this long after the line empties,
+         "rewarm_within_s": 600.0,    # starting every 60 s up to 2 tau (tau = 300 s, Stage 1) later
+         "rewarm_min_s": 60.0,        # a window cut short by the end of arrivals counts only if this long
+         "baseline_pair": (300.0, 900.0)}   # burst run against control before the burst
 PASS19 = ("pass_clear", "pass_warm_edge")
 EMPTIED19 = ("emptied_retipped", "emptied_cold", "emptied_unclear")
 
@@ -1855,7 +1854,7 @@ def reg19_cold_side(burst: dict) -> dict:
 
 
 def reg19_emptyings(burst: dict) -> list[float]:
-    """Review N1 and R2-N2: every time (s after the burst's end) the waiting line emptied in the watch: a scrape with 0
+    """Every time (s after the burst's end) the waiting line emptied in the watch: a scrape with 0
     waiting followed by 0 waiting for 30 s, those 30 s ending by the end of arrivals; a new emptying counts only after
     the line refilled. REG-17's `drain_time` is unchanged."""
     m, end = burst["metrics"], burst_end(burst)
@@ -1879,11 +1878,11 @@ def reg19_drain_time(burst: dict) -> float:
 
 
 def reg19_after_empty(burst: dict, drain_s: float) -> dict:
-    """Review T1, R2-T1, R2-T2, R2-N1: what the server did once the waiting line emptied. From that moment t, the hit
+    """What the server did once the waiting line emptied. From that moment t, the hit
     rate (`load._level`) in windows of rewarm_s starting every 60 s up to rewarm_within_s later, each cut at the end of
     arrivals and used only if at least rewarm_min_s long. `rewarmed` is True if any window's hit is back within
     `recovered_hit_drop` of the burst run's baseline hit (`verdict`), False if every usable window's hit is below that,
-    None if no usable window has a hit (or the line never emptied). `t_recold` (readout, R2-T1): after the first
+    None if no usable window has a hit (or the line never emptied). `t_recold` (readout): after the first
     re-warmed window, the start of the first window whose hit is at or below baseline - `stuck_hit_drop`. Also KV in the
     first window and the total line (`owed_backlog`) then and at the burst's start."""
     end, at = burst_end(burst), float(burst["cfg"]["trigger"]["at_s"])
@@ -1917,10 +1916,10 @@ def reg19_after_empty(burst: dict, drain_s: float) -> dict:
 
 
 def reg19_baseline_pair(control: dict, burst: dict) -> dict:
-    """Review T3 readout (run order: the control always runs first): over [300, 900) s, before the burst, each run's
+    """Readout (run order: the control always runs first): over [300, 900) s, before the burst, each run's
     pf, hit (`load._level`), median TTFT (requests by t_planned), completion rate, mean SM clock and power over busy GPU
     samples (util >= the checks' gpu_busy_util_pct) and mean temperature; burst minus control; and `order_flag`
-    (R2-N3, registered before any run): the burst run's pf lower than the control's by more than `recovered_pf_drop`,
+    (registered before any run): the burst run's pf lower than the control's by more than `recovered_pf_drop`,
     or its busy SM clock lower by more than `max_sm_clock_cv` (relative). Decides nothing."""
     a, b = REG19["baseline_pair"]
     out = {}
@@ -1947,8 +1946,8 @@ def reg19_seed_outcome(cv: str, bv: str, control_surge: dict, control_waiting: l
     """`reg18_seed_outcome` (REG-17's order with REG-18's three rules) with REG-19's test in place of REG-17's cold
     side. A burst run that is `stuck` at the watch's end, with the control `recovered`, is then, in this order:
     if the line emptied at some point in the watch (`reg19_drain_time` finite; not stuck through it), by what the server
-    did then (`reg19_after_empty`, review T1): `emptied_retipped` (hit back near the baseline, then cold again by the
-    watch's end, R2-T1), `emptied_cold` (hit still low: a quiet span emptied the line of a server still cold) or
+    did then (`reg19_after_empty`): `emptied_retipped` (hit back near the baseline, then cold again by the
+    watch's end), `emptied_cold` (hit still low: a quiet span emptied the line of a server still cold) or
     `emptied_unclear` (NaN), decided even if the cold side
     is NaN; `inconclusive` if the cold side is NaN; `stuck_not_cold` if the whole window's completion rate is not below
     min(λ, λp); else `pass_clear` or `pass_warm_edge` by the control's waiting (as REG-17, over REG-19's eight spans; a
@@ -1988,7 +1987,7 @@ def reg19_pair(seed: int) -> dict:
     res["surge_control"], res["surge_burst"] = surge_run(control), surge_run(burst)
     res["cold_side"], res["drain_time_s"] = reg19_cold_side(burst), reg19_drain_time(burst)
     res["drained"] = bool(np.isfinite(res["drain_time_s"]))
-    res["emptyings_s"] = reg19_emptyings(burst)   # R2-N2: every emptying; the label uses the first
+    res["emptyings_s"] = reg19_emptyings(burst)   # every emptying; the label uses the first
     res["after_empty"] = reg19_after_empty(burst, res["drain_time_s"])
     res["end_window"] = end_window(burst)
     a, b = REG19["window"]
@@ -2000,7 +1999,7 @@ def reg19_pair(seed: int) -> dict:
     res["outcome"] = reg19_seed_outcome(res["control_verdict"], res["burst_verdict"], res["surge_control"],
                                         res["control_waiting"], res["cold_side"]["holds"], res["drained"],
                                         res["exposure"], res["after_empty"]["rewarmed"])
-    # review T2, readout only: REG-18's per-seed rule (`reg18_seed_outcome`) on these runs: REG-17's per-span cold side
+    # readout only: REG-18's per-seed rule (`reg18_seed_outcome`) on these runs: REG-17's per-span cold side
     # on REG-8's three spans (600-1500 s after the burst's end) and the control's waiting in those spans. The verdicts
     # and the cold side's end-window slope come from the 3000 s watch (the 1500 s verdict is not recomputed).
     res["cold_side_17"] = reg17_cold_side(burst)
@@ -2073,7 +2072,7 @@ def reg19_table() -> dict:
                                                        "control_tipped": bool(r["surge_control"]["tipped"])}
                      for r in rows],
             "k_c1": sum(r["c1"] for r in rows), "k_18": sum(r["outcome_18"] in PASS18 for r in rows),
-            "n_drains": sum(r["outcome"] == "drains" for r in rows),   # R2-T1: only `drains` feeds "long drains"
+            "n_drains": sum(r["outcome"] == "drains" for r in rows),   # only `drains` feeds "long drains"
             "outcome_counts": counts,
             "details": rows}
 

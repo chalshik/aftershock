@@ -7,21 +7,21 @@ Never writes into runs/; images and the table go to analysis/figures/.
    bounds (rule H), taken from the registered table functions (REG-19, REG-20, D1, D1b); each row quotes the
    the study log [RESULT] heading its numbers belong to. A table that raises is recorded in its row, never filled in.
 2. `matched_arms`: one seed, REG-20 arm A (open-loop turns, λ = 2.0) against REG-19's burst run (closed-loop turns),
-   on one time axis with t = 0 at the burst's start: later-turn reuse (`k1.reuse`'s statistic via `c2.reuse_in` on
-   `k1.later_turns`), KV usage and the server's waiting line.
+   on one time axis with t = 0 at the burst's start: later-turn reuse (`turn_release.reuse`'s statistic via `loop_links.reuse_in` on
+   `turn_release.later_turns`), KV usage and the server's waiting line.
 3. `loop_cut`: one seed, REG-19's uncapped burst run, D1's capped run and D1b's cap-40 run, the same three panels; the
-   waiting panel adds the load generator's cap queue (`d1.cap_queue`) for the capped runs, since under a cap the
+   waiting panel adds the load generator's cap queue (`session_cap_test.cap_queue`) for the capped runs, since under a cap the
    backlog can sit there rather than at the server. There is no caching-off
    burst run: the figure says so.
 4. `model_vs_measurement`: withheld until K3b's [RESULT] heading exists.
 
 Seeds are chosen by a rule fixed here, before any figure was drawn: the lowest seed with a counted valid run in every
 arm. The counted run of a pattern is its earliest valid one (run ids start with their launch time), as
-`d1.capped_run` and `e1.first_valid`; later valid runs are listed, never plotted. Invalid runs (checks.json) are never
+`session_cap_test.capped_run` and `cache_off_sweep.first_valid`; later valid runs are listed, never plotted. Invalid runs (checks.json) are never
 read: `load.find_runs` with valid_only. Sealed runs are skipped by `load.find_runs` (analysis/withheld.py).
 
-The per-run labels in the legends are each registration's own per-run readout (`load.verdict` and `k1.cold_backlogged`
-for REG-19's runs, `k1.cold_backlogged` for arm A, `d1.label`, `d1b.label40`), not the per-seed outcomes of the
+The per-run labels in the legends are each registration's own per-run readout (`load.verdict` and `turn_release.cold_backlogged`
+for REG-19's runs, `turn_release.cold_backlogged` for arm A, `session_cap_test.label`, `loose_cap_test.label40`), not the per-seed outcomes of the
 tables, which also read the controls.
 """
 from __future__ import annotations
@@ -34,11 +34,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from analysis import confirm, d1, d1b, figstyle, k1, reg30, withheld
+from analysis import long_window as confirm, session_cap_test as d1, loose_cap_test as d1b, figstyle, turn_release as k1, rewarming as reg30, withheld
 from analysis import load as L
-from analysis.c2 import reuse_in
+from analysis.loop_links import reuse_in
 from analysis.gate import REG19, SURGE
-from analysis.k5 import K5
+from analysis.early_warning import K5
 from analysis.margin import is_burst_request
 from analysis.stats import cp_upper
 from analysis.tables import REPO, provenance
@@ -52,15 +52,15 @@ FIG = {
     "matched_lam": k1.REG20["a_lam"],                           # arm A's λ, 2.0 (REG-20)
     "loopcut_seeds": tuple(sorted(d1b.D1B["seeds"])),           # D1b ran seeds 15-17 only; D1 and REG-19 ran 15-19
     # Figure 3 (the return to warm): REG-27's seeds; the lowest with both runs valid is drawn. Seed 43 (REG-24) is
-    # left out because it chose the design (colleague.md §6 item 3). Set before any drawing.
+    # left out because it chose the design. Set before any drawing.
     "rewarm_seeds": (61, 68, 72, 79),
     "seed_rule": "lowest seed with a counted valid run in every arm",
     "counted_run": "earliest valid run of the pattern (d1.capped_run, e1.first_valid)",
-    # Smoothing. The trailing window and grid of K5's signals (analysis/k5.py K5: roll_s 30 s, grid_s 5 s), the one
+    # Smoothing. The trailing window and grid of K5's signals (analysis/early_warning.py K5: roll_s 30 s, grid_s 5 s), the one
     # registered smoothing of these gauges; reuse uses the same window, over later turns by first-token time.
     "roll_s": K5["roll_s"],
     "grid_s": K5["grid_s"],
-    "min_turns": 1,                     # c2.reuse_in's default: a window with no later turn is NaN, not 0
+    "min_turns": 1,                     # loop_links.reuse_in's default: a window with no later turn is NaN, not 0
     "kv_onset": SURGE["kv_onset"],      # 0.9, gate.SURGE: KV usage the stuck readout requires (k1 kv_full); a line
     "conf": REG19["conf"],              # 0.95 one-sided (rule H)
     "kv_col": "vllm:kv_cache_usage_perc",
@@ -70,7 +70,7 @@ FIG = {
     # The workshop's two-column render sets each figure at column width (about 3.3 in): a variant drawn at that size,
     # so the labels print at "column_font" points (panel 2026-11-23, B9 and the reader). Presentation only.
     "column_figsize": (3.4, 4.3), "column_font": 7,
-    # The full-width paper figure (11 in) prints at about half size, so 16 pt labels print near 8 pt (review 2026-11-26).
+    # The full-width paper figure (11 in) prints at about half size, so 16 pt labels print near 8 pt.
     "paper_font": 16,
     # One colour per role across the three figures (panel 2026-11-22, R8.4): the arm that stays cold is red in every
     # figure, the arm that stays or returns warm blue, the looser cap orange. Arms not listed take the default cycle.
@@ -78,7 +78,7 @@ FIG = {
                   "uncapped": figstyle.STYLE["color"]["closed"], "open": figstyle.STYLE["color"]["open"],
                   "control": figstyle.STYLE["color"]["open"], "d1": figstyle.STYLE["color"]["open"],
                   "d1b": figstyle.STYLE["color"]["cap40"]},   # the roles' colours in figstyle's validated set (2026-12-09)
-    # Line style per role, so the two series differ in grayscale too (LTB and SIGMETRICS reviews 2026-11-26): the arm
+    # Line style per role, so the two series differ in grayscale too: the arm
     # that stays or returns warm is dashed (open) or dash-dot (control); the cold arm stays solid.
     "arm_ls": {"open": "--", "control": "-."},
     "caching_off_note": "caching off: no burst run; answered by feasibility, decisions.md 2026-11-14",
@@ -121,7 +121,7 @@ def footer(run_ids: list[str]) -> str:
 # ---------------------------------------------------------------- bounds
 
 def cp_lower(k: int, n: int, conf: float | None = None) -> float:
-    """One-sided Clopper-Pearson lower bound, 1 - cp_upper(n - k, n) (as `d1._cp_lower`); NaN for n = 0."""
+    """One-sided Clopper-Pearson lower bound, 1 - cp_upper(n - k, n) (as `session_cap_test._cp_lower`); NaN for n = 0."""
     return math.nan if not n else 1.0 - cp_upper(n - k, n, conf or FIG["conf"])
 
 
@@ -292,11 +292,11 @@ SERIES_COLS = ("t", "t_rel", "reuse", "n_turns", "kv", "waiting", "cap_queue")
 
 def series(run: dict, t0: float | None = None) -> pd.DataFrame:
     """One row per grid time t (every grid_s from roll_s): the trailing roll_s window (t - roll_s, t] of
-      reuse     Σ cached / Σ previous-turn prompt over ok later turns by first token (`c2.reuse_in` on
-                `k1.later_turns`: `k1.reuse`'s statistic), NaN with no later turn;
+      reuse     Σ cached / Σ previous-turn prompt over ok later turns by first token (`loop_links.reuse_in` on
+                `turn_release.later_turns`: `turn_release.reuse`'s statistic), NaN with no later turn;
       n_turns   the later turns in that window;
       kv, waiting  the mean of the scrapes of the KV usage and waiting gauges;
-      cap_queue sessions waiting at the load generator's cap (`d1.cap_queue`, at t), NaN for an uncapped run;
+      cap_queue sessions waiting at the load generator's cap (`session_cap_test.cap_queue`, at t), NaN for an uncapped run;
     and t_rel = t - t0 (default: the burst's start, the trigger's at_s)."""
     t0 = burst_start(run) if t0 is None else float(t0)
     m = run["metrics"].sort_values("t")
@@ -365,7 +365,7 @@ def _plot(panels: dict, runs: dict, labels: dict, title: str, path_stem: Path, n
     words; `callouts` [(panel, x, y, text, role, ha, va)] name a series next to its line (`figstyle.callout`).
     `ylabels` replaces the three y labels; arms in `light` are drawn thin and faded (a reference series);
     `phases` [(lo, hi, text, tint[, x])] shades a phase on every panel (tint: a role's colour, or None for none)
-    and names it in panel (a), centred on x (default: the phase's middle); `xticks` fixes the x ticks. Presentation only (Figure 2, author 2026-12-15)."""
+    and names it in panel (a), centred on x (default: the phase's middle); `xticks` fixes the x ticks. Presentation only (Figure 2)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -482,8 +482,8 @@ def matched_arms(seed: int | None = None, out: Path | None = None, draw: bool = 
     labels = {arm: run_label(arm, r) for arm, r in runs.items()}
     last = last_planned(runs["closed"])   # both arms share the seed's schedule
     vl = [(last, "-.", "schedule's last planned arrival")]
-    fnd, co = MATCHED_FINDINGS, _matched_callouts(panels)   # review 2026-11-26: mark where the arrivals stop; dash-dot,
-    #                                                          since the open-loop series is dashed (LTB review)
+    fnd, co = MATCHED_FINDINGS, _matched_callouts(panels)   # mark where the arrivals stop; dash-dot,
+    #                                                          since the open-loop series is dashed
     files = (_plot(panels, runs, labels, f"Matched arms, L1 λ = {FIG['matched_lam']}, seed {sd}: open-loop turns "
                    f"(REG-20 arm A) against closed-loop turns (REG-19)", (out or OUT) / f"matched_arms_s{sd}",
                    vlines=vl)
@@ -498,7 +498,7 @@ def matched_arms(seed: int | None = None, out: Path | None = None, draw: bool = 
             "labels": labels, "series": panels, "last_planned_s": last, "files": [str(p) for p in files]}
 
 
-# What each panel shows, in the caption's words (presentation; author 2026-12-09, second reference figure). The same
+# What each panel shows, in the caption's words (presentation). The same
 # words in the full-width and the column variant, so the preprint and the SIGMETRICS build carry the same figure text
 #.
 MATCHED_FINDINGS = ("open loop recovers, closed loop stays cold",
@@ -527,14 +527,14 @@ REWARM_ARMS = {"burst": lambda sd: reg30.REG30["runs"][sd],         # REG-27's (
 
 def rewarm_fig(seed: int | None = None, out: Path | None = None, draw: bool = True) -> dict:
     """A long-watch burst run beside its same-seed control on one clock, minutes from the run's start (both runs share
-    the phase times of `confirm.phases`, checked here). Shaded: the burst, the stuck stretch, the drop. Line: REG-30's
-    drain (`reg30.rewarm`); its onset, 20 s later on seed 61, is named in panel (a)'s title, so the figure carries that
+    the phase times of `long_window.phases`, checked here). Shaded: the burst, the stuck stretch, the drop. Line: REG-30's
+    drain (`rewarming.rewarm`); its onset, 20 s later on seed 61, is named in panel (a)'s title, so the figure carries that
     registration's numbers, not new ones. `rewarm` keeps REG-30's seconds from the drop to λ = 1."""
     sd, runs, later = pick_seed(REWARM_ARMS, FIG["rewarm_seeds"], seed)
     ph = {arm: confirm.phases(r["cfg"]) for arm, r in runs.items()}
     if ph["burst"]["drop"] != ph["control"]["drop"]:
         raise ValueError(f"seed {sd}: the runs' drops differ, {ph['burst']['drop']} and {ph['control']['drop']}")
-    m = 60.0   # presentation: seconds to minutes (author 2026-12-15, Figure 2 hard to read)
+    m = 60.0   # presentation: seconds to minutes
     panels = {}
     for arm, r in runs.items():
         df = series(r, t0=0.0)
@@ -604,8 +604,8 @@ def loop_cut(seed: int | None = None, out: Path | None = None, draw: bool = True
 def model_vs_measurement() -> dict:
     """Withheld until the study log holds K3b's [RESULT]. It will plot, per quantity (served mix, token work, completion
     rate; session completion rate as a readout), model F's predicted value beside the measured one with its registered
-    tolerance band: K3b's rows (`analysis.k3b.table`, K4's tipped runs at λ = 2.2) and REG-21's rows
-    (`analysis.k3w.reg21_table`), one marker per run, inside/outside the band as each table judged it."""
+    tolerance band: K3b's rows (`analysis.served_mix_test.table`, K4's tipped runs at λ = 2.2) and REG-21's rows
+    (`analysis.token_work.reg21_table`), one marker per run, inside/outside the band as each table judged it."""
     if not withheld.lifted(FIG["k3b_result"]):
         raise withheld.WithheldError(f"model_vs_measurement waits for decisions.md's {FIG['k3b_result']!r} heading")
     raise NotImplementedError("K3b's [RESULT] is in; write the plot against k3b.table and k3w.reg21_table")

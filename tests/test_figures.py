@@ -100,7 +100,7 @@ def test_series_values_follow_the_definitions():
 
 
 def test_series_reuse_matches_k1_reuse_on_a_window():
-    from analysis.k1 import reuse
+    from analysis.turn_release import reuse
     r = make_run(at=900.0, dur=180.0, reuse_after=0.4)
     s = F.series(r)
     row = s[s.t == 1500.0].iloc[0]
@@ -161,7 +161,7 @@ def test_cp_lower_mirrors_cp_upper():
 # ---------------------------------------------------------------- Figure 3 (the return to warm)
 
 def test_rewarm_seeds_are_reg27s_and_pinned_in_reg30():
-    from analysis import reg30
+    from analysis import rewarming as reg30
     assert F.FIG["rewarm_seeds"] == (61, 68, 72, 79) and 43 not in F.FIG["rewarm_seeds"]   # 43 chose the design
     assert all(s in reg30.REG30["runs"] and s in reg30.REG30["controls"] for s in F.FIG["rewarm_seeds"])
 
@@ -221,7 +221,7 @@ def test_plot_column_variant_sets_size_and_font_and_leaves_defaults(tmp_path):
 
 
 def test_last_planned_ignores_burst_requests():
-    """Figure 1's dashed line (review 2026-11-26): the last planned session request, burst rows excluded, from the
+    """Figure 1's dashed line: the last planned session request, burst rows excluded, from the
     burst's start."""
     import pandas as pd
     from analysis import figures
@@ -232,8 +232,8 @@ def test_last_planned_ignores_burst_requests():
 
 
 def test_reuse_line_breaks_at_an_undrawn_bucket():
-    """LTB review 2026-11-26: Figure 3's open-loop line crossed the undrawn 1-2 bucket. gap_series puts NaN there."""
-    from analysis import m, rewrite_figs as R
+    """Figure 3's open-loop line crossed the undrawn 1-2 bucket. gap_series puts NaN there."""
+    from analysis import reuse_by_idle_age as m, paper_figures as R
     n = {"[0,0.5)": 500, "[0.5,1)": 82, "[1,2)": 18, "[2,4)": 37, "[4,8)": 41, "[8,16)": 5, "[16,inf)": 35}
     pooled = {bk: {"n": n[bk], "reuse": 0.5} for bk in m.X_BUCKETS}
     x, y = R.gap_series(pooled)

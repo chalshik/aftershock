@@ -146,7 +146,7 @@ def test_ramp_table_judges_each_step_after_it_settles():
 
 
 def test_verdict_sustained_wipe_watches_from_the_last_call():
-    # the study log 2026-11-14 (author): baseline before the first successful call, watch from the last
+    # the study log 2026-11-14: baseline before the first successful call, watch from the last
     run = wipe_run(lambda x: (1.0, 0.6, 0.0))
     run["trigger"] = pd.DataFrame({"success": [True, False, True], "t_start": [600.0, 650.0, 700.0],
                                    "t_end": [600.5, 650.5, 700.5]})

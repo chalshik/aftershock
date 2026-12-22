@@ -2,7 +2,7 @@
 
 The capacity is measured directly: completions per second during *backlogged stretches*, the runs of consecutive
 scrapes with waiting >= min_waiting. While requests wait, the server is saturated, so its completion rate there is its
-capacity, not the demand. A schedule burst then helps the measurement instead of confounding it (REG-6 review).
+capacity, not the demand. A schedule burst then helps the measurement instead of confounding it.
 Every threshold is an argument; the registered values are in REG6.
 """
 import numpy as np
@@ -49,7 +49,7 @@ def sustained_capacity(run: dict, a: float, b: float, min_waiting: float, min_st
         return {"label": "sustainable_no_backlog", **res}
     done = (r.status == "ok") & np.logical_or.reduce([(r.t_end >= s) & (r.t_end < e) for s, e in st])
     c_b = float(done.sum() / total)
-    res.update(c_b=c_b, n_done=int(done.sum()))  # n_done: the completions behind c_b (REG-9 review)
+    res.update(c_b=c_b, n_done=int(done.sum()))  # n_done: the completions behind c_b
     label = "sustainable" if c_b >= (1 + margin) * planned else ("not_sustainable" if c_b < planned else "unclear")
     return {"label": label, **res}
 
@@ -77,13 +77,13 @@ def reg_table(reg: dict) -> pd.DataFrame:
             pl = {c["name"]: c for c in r["checks"]["checks"]}.get("power_limit", {})
             if pl.get("passed") is not True or r["cfg"]["checks"].get("expected_power_limit_w") != reg["power_limit_w"]:
                 raise ValueError(f"{r['dir'].name}: not a passed {reg['power_limit_w']} W run")
-        if reg.get("force_close") and r["cfg"].get("loadgen_force_close") is not True:  # amendment review, trace B
+        if reg.get("force_close") and r["cfg"].get("loadgen_force_close") is not True:
             raise ValueError(f"{r['dir'].name}: not a run with a new connection per request")
         res = sustained_capacity(r, *reg["window"], reg["min_waiting"], reg["min_stretch_s"], reg["min_backlog_s"],
                                  reg["margin"], r["cfg"]["checks"]["max_scrape_gap_s"])
         rows.append({"run": r["dir"].name, "seed": r["cfg"]["seed"], **res})
     t = pd.DataFrame(rows)
-    if len(t) and t.seed.duplicated().any():  # REG-9 review: the registration counts one valid run per seed
+    if len(t) and t.seed.duplicated().any():  # the registration counts one valid run per seed
         raise ValueError(f"more than one valid run for a seed: {t.run.tolist()}")
     return t
 

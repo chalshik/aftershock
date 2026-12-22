@@ -1,6 +1,6 @@
 """Today's `harness.checks` applied, read-only, to every run folder, against the verdict stored in its checks.json.
 
-Used when a check changes (A14 coverage rules, author 2026-11-12) to list every run whose verdict the change would move.
+Used when a check changes (A14 coverage rules) to list every run whose verdict the change would move.
 Nothing is written: `harness.checks.run_checks` returns its result, and checks.json stays as the run wrote it. Marking
 a run invalid beyond its automatic checks is the author's decision (docs/rules.md, C).
 """

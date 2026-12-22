@@ -26,3 +26,13 @@ The procedures behind the paper's Appendix A. Section numbers refer to the paper
 | long-window | 68 | 28.5 | 1.000 / 0.992 | 0.837 / 0.837 | 0.102 / 0.104 | 1896 / 1898 | 347 / 346 | 67.4 / 68.0 |
 | long-window | 72 | 4.5 | 1.000 / 0.993 | 0.839 / 0.839 | 0.101 / 0.102 | 1907 / 1910 | 347 / 346 | 66.1 / 65.7 |
 | long-window | 79 | 4.5 | 1.000 / 0.987 | 0.835 / 0.835 | 0.103 / 0.103 | 1910 / 1908 | 347 / 347 | 64.5 / 65.1 |
+
+**What this release leaves out.** The release is built from commit 26d5964 of the study's working repository. The working log, plans and drafts are not published, so some `FILE(...)` and `PROBE(...)` tags name files that are not here. Comments and documentation were edited for the release, and some analysis modules and tests were renamed ([MODULE_NAMES.md](MODULE_NAMES.md)); what the code computes and the resolved configs were not changed. These files were left out:
+
+- `analysis/recovered/`: recorded output of early, never-committed scripts (used only by recompute_published)
+- `analysis/recompute_published.py`: reads analysis/recovered/
+- `analysis/mechanisms.py`: REG-2's early dip readouts; not cited by the claims
+- `analysis/analysis.ipynb`: scratch notebook
+- `tests/test_mechanisms.py`: tests analysis/mechanisms.py
+- `tests/test_check_docs.py`: tests the docs checker (tools/check_docs.py), not in the release
+- `tests/test_launcher.py`: tests the GPU queue launcher (tools/launcher.py), not in the release

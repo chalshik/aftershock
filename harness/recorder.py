@@ -130,7 +130,7 @@ def main(run_dir: Path, t0: float):
     signal.signal(signal.SIGINT, _on_signal)
     gpu, lag = Gpu(), LagTail(run_dir / "requests.jsonl")
     prev = None
-    # A7 (author): the compute-process list every so many seconds, off unless a config sets it.
+    # A7: the compute-process list every so many seconds, off unless a config sets it.
     procs_every = cfg["recorder"].get("gpu_processes_every_s")
     next_procs = 0.0
     fp = open(run_dir / "gpu_procs.jsonl", "a") if procs_every else None

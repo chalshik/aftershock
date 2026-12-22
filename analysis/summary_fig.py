@@ -1,20 +1,20 @@
-"""DRAFT (author 2026-12-09: "draft the all-seeds summary figure", not yet placed in either paper). Every burst run of
-the turn-release cells of the full paper's Table 9 (§4.3), one dot per seed, after a reference figure that shows every
-run with its count above the bar. 0 GPU h, runs already seen, nothing judged: the cold/warm label per run is K1's
-readout (`k1.cold_backlogged`, each run's own windows and thresholds), the readout the cells' tables apply; this module
+"""All-seeds summary figure (not in the paper). Every burst run of
+the turn-release cells of the full paper's Table 9 (§4.3), one dot per seed,
+with the count above each cell. Runs already seen, nothing judged: the cold/warm label per run is K1's
+readout (`turn_release.cold_backlogged`, each run's own windows and thresholds), the readout the cells' tables apply; this module
 counts it per cell and prints each count beside the count Table 9 gives (`TABLE9`), so a difference shows rather
 than being hidden.
 
     uv run --extra analysis --frozen python -m analysis.summary_fig
 
 Cells and runs (each the counted run: the earliest valid one, `figures.counted_run`):
-  closed loop, λ 2.0        REG-19's burst runs, seeds 15-19          `k1.closed_pattern`
-  open loop, λ 2.0          REG-20 arm A                             `k1.open_pattern(2.0, s)`
-  open loop, λ 2.5          REG-20 arm B, seeds 15-17                `k1.open_pattern(2.5, s)`
-  open loop, λ 2.73         TR arm H                                 `tr.run_pattern("burst", s)`
-  closed loop, later kernel T1 arm U                                 `t1.run_pattern("U", s)`
-  open loop, later kernel   TR arm O                                 `armo.run_pattern("burst", s)`
-  held, λ 2.0               TR arm D (AIPerf's default release)      `aiperf_arm.run_pattern("burst", s)`
+  closed loop, λ 2.0        REG-19's burst runs, seeds 15-19          `turn_release.closed_pattern`
+  open loop, λ 2.0          REG-20 arm A                             `turn_release.open_pattern(2.0, s)`
+  open loop, λ 2.5          REG-20 arm B, seeds 15-17                `turn_release.open_pattern(2.5, s)`
+  open loop, λ 2.73         TR arm H                                 `turn_release_arms.run_pattern("burst", s)`
+  closed loop, later kernel T1 arm U                                 `pause_cap_test.run_pattern("U", s)`
+  open loop, later kernel   TR arm O                                 `open_release_repeat.run_pattern("burst", s)`
+  held, λ 2.0               TR arm D (AIPerf's default release)      `held_release.run_pattern("burst", s)`
 Per run: end-window follow-up hit rate (`reuse["end"]`), its baseline (`reuse["base"]`), and the end window's mean server
 queue (`end["q"]`) against the baseline's (`base["q"]`), all from the same readout.
 """
@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from analysis import aiperf_arm, armo, figstyle, k1, t1, tr
+from analysis import held_release as aiperf_arm, open_release_repeat as armo, figstyle, turn_release as k1, pause_cap_test as t1, turn_release_arms as tr
 from analysis.figures import OUT, counted_run
 from analysis.tables import provenance
 

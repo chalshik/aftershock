@@ -1,4 +1,4 @@
-"""analysis/gate.py (REG-7) on synthetic inputs only (no run folders). Includes the adversarial review's traces."""
+"""analysis/gate.py (REG-7) on synthetic inputs only (no run folders)."""
 import fnmatch
 import math
 from pathlib import Path
@@ -25,7 +25,7 @@ def test_cold_floor_over_saturated_rows_only():
 
 
 def test_cold_floor_refuses_rows_that_still_keep_up():
-    # Review trace: KV >= 0.85 from 1.5, but 1.5 and 2.0 still keep up; averaging them would pull the floor down.
+    # KV >= 0.85 from 1.5, but 1.5 and 2.0 still keep up; averaging them would pull the floor down.
     f = G.cold_floor(sweep([1.5, 2, 2.5, 3], [1.5, 2.0, 2.4, 2.4], [0.9, 0.9, 0.95, 0.97]), 0.85, 2, 0.95)
     assert f["status"] == "not_monotone" and math.isnan(f["mu_sat_off"])
 
@@ -94,7 +94,7 @@ def test_a_draining_backlog_does_not_hold():
     assert row["qualifies"] and not row["holds"]
 
 
-def test_review_trace_a_a_local_schedule_rise_does_not_make_a_drain_hold():
+def test_a_local_schedule_rise_does_not_make_a_drain_hold():
     # λ = 3.0, c_b = 3.10: draining. The span's own planned rate is 3.39 (the schedule rises locally).
     run = _with_planned(make_run(q_after=500.0, share_after=0.2, done_per_s=3.10), rate=3.39, lam=3.0)
     (row,) = G.burst_backlog(run, [(0, 300)], **SPAN_ARGS)
@@ -127,11 +127,11 @@ def _patch(monkeypatch, c, vc, vb, holds, control_backlogged=False, defined=True
     ("recovered", "recovered", True, False, "pass"),
     ("recovered", "stuck", True, False, "pass"),
     ("recovered", "stuck", False, False, "inconclusive"),  # stuck by the verdict, unconfirmed by a span: not a drain
-    ("recovered", "recovered", True, True, "drains"),      # review trace B: the control is backlogged there too
+    ("recovered", "recovered", True, True, "drains"),      # the control is backlogged there too
     ("recovered", "slow_drain", False, False, "drains"),
-    ("recovered", "unclear", True, False, "inconclusive"),        # review trace C
+    ("recovered", "unclear", True, False, "inconclusive"),
     ("recovered", "bad_baseline", False, False, "inconclusive"),
-    ("unclear", "stuck", True, False, "inconclusive"),             # review trace D
+    ("unclear", "stuck", True, False, "inconclusive"),
     ("bad_baseline", "stuck", True, False, "control_not_healthy"),
     ("slow_drain", "recovered", True, False, "control_not_healthy"),
 ])
@@ -194,8 +194,8 @@ def test_reg8_part_a_separates_heat_from_other_failures(tmp_path):
     assert G.reg8_part_a(_part_a_run(tmp_path, False, True, False, 0.08, 4)) == "heat"       # SW thermal over limit
     assert G.reg8_part_a(_part_a_run(tmp_path, False, True, False, 0.0, 0x40)) == "heat"     # HW thermal bit
     assert G.reg8_part_a(_part_a_run(tmp_path, False, True, False, 0.0, 0x80)) == "rerun"    # HW power brake, or CV
-    assert G.reg8_part_a(_part_a_run(tmp_path, False, False, False, 0.08, 4)) == "rerun"     # limit not held (T1)
-    assert G.reg8_part_a(_part_a_run(tmp_path, False, False, True, 0.0, 4)) == "rerun"       # limit not held (T2)
+    assert G.reg8_part_a(_part_a_run(tmp_path, False, False, False, 0.08, 4)) == "rerun"     # limit not held
+    assert G.reg8_part_a(_part_a_run(tmp_path, False, False, True, 0.0, 4)) == "rerun"       # limit not held
     assert G.reg8_part_a({"checks": None}) == "rerun"                                        # stopped run
 
 
@@ -384,7 +384,7 @@ def test_reg12_counts_stuck_only_with_a_recovered_control_and_checks_seeds(monke
 
 
 def test_reg12_pair_runs_the_real_checks(monkeypatch, tmp_path):
-    """Review recommendation 8: reg12_pair through the real reg10_gate and reg8_gate_verdict checks (λ, force_close,
+    """`reg12_pair` through the real reg10_gate and reg8_gate_verdict checks (λ, force_close,
     closed loop, 350 W, equal λ); only the verdict and the readouts are stubbed."""
     import pytest
     import analysis.gate as g
@@ -421,11 +421,11 @@ def test_reg12_pair_runs_the_real_checks(monkeypatch, tmp_path):
 def test_reg13_outcome_order_and_classes():
     o = lambda complete=True, col=False, mu=3.0, carried=3.1: G.reg13_outcome(complete, col, mu, carried, 2.4, 2.711)
     assert o(complete=False, col=True) == "incomplete"
-    assert o(col=True, mu=2.0, carried=2.1) == "collapsed"      # before overload: carried, then went cold (review T1)
+    assert o(col=True, mu=2.0, carried=2.1) == "collapsed"      # before overload: carried, then went cold
     assert o(col=True, mu=2.6, carried=2.758) == "below"        # a rate carrying >= 2.711 first, then a collapse above it
     assert o(col=True, mu=2.4, carried=2.529) == "collapsed"
     assert o(mu=math.nan, carried=math.nan) == "overload" and o(mu=2.0, carried=2.1) == "overload"
-    assert o(mu=2.6, carried=2.758) == "below"                  # realized planned rate, not the grid value (review T2)
+    assert o(mu=2.6, carried=2.758) == "below"                  # realized planned rate, not the grid value
     assert o(mu=2.4, carried=2.529) == "partial"
     assert G.REG13["post_lam_p_max"] == G.REG13["cold_runs"]["20261109-111316_burst_l1pl350cl_r2.4_s4"]
 
@@ -544,14 +544,14 @@ def test_reg13_table_outcomes(monkeypatch, tmp_path):
     _reg13_env(monkeypatch, tmp_path, all_rates, lambda x: x * 1.05 if x < 2.6 else 1.0)
     t = G.reg13_table()
     assert t["outcome"] == "partial" and t["n_cold_below"] == 6     # carried 2.52: all but seed 4's burst
-    _reg13_env(monkeypatch, tmp_path, all_rates, lambda x: x * 1.05, due=0.02)   # client backlog grows: fails (T3)
+    _reg13_env(monkeypatch, tmp_path, all_rates, lambda x: x * 1.05, due=0.02)   # client backlog grows: fails
     assert G.reg13_table()["outcome"] == "overload"
     _reg13_env(monkeypatch, tmp_path, [2.0, 2.6], lambda x: x * 1.05)
     t = G.reg13_table()
     assert t["chain_end"] == 2.4 and t["outcome"] == "incomplete"
     bad = {**G.REG13["cold_runs"], "20261109-111316_burst_l1pl350cl_r2.4_s4": 2.5}
     _reg13_env(monkeypatch, tmp_path, all_rates, lambda x: x * 1.05, cold=bad)
-    with pytest.raises(ValueError):                # the registered threshold no longer matches its run (T4)
+    with pytest.raises(ValueError):                # the registered threshold no longer matches its run
         G.reg13_table()
 
 
@@ -691,7 +691,7 @@ def test_reg15_config_is_reg14s_burst_run_with_the_watch_drop_and_return():
     assert {k for k in new["verdict"] if new["verdict"][k] != old["verdict"][k]} == {"watch_s"}
     ph = G.reg15_phases({"dir": Path("x"), "cfg": new})
     assert ph["watch_end"] == 5580 and ph["drop"] == (5580, 7380) and ph["return_end"] == (8280, 8880)
-    w = G.reg15_judged_windows(12)["windows"]   # the verdict's own windows (end_s from the config: review rec. 6)
+    w = G.reg15_judged_windows(12)["windows"]   # the verdict's own windows (end_s from the config)
     assert w["end"] == (5580 - new["verdict"]["end_s"], 5580) == (4980, 5580) and w["previous"] == (4380, 4980)
     assert w["baseline"] == (300, 900) and w["return_end"] == (8280, 8880)
 
@@ -762,7 +762,7 @@ def test_watch_broken_flags_any_recovered_window(monkeypatch):
 
 
 def test_load_verdict_judges_reg15s_windows_from_the_config(monkeypatch):
-    """Review round 2, point 6: `load.verdict` itself, on a run with REG-15's config, judges 4980-5580 against
+    """`load.verdict` itself, on a run with REG-15's config, judges 4980-5580 against
     4380-4980 and the baseline 300-900: the same windows as `reg15_judged_windows`."""
     import analysis.load as L
     from harness.config import load_config, with_defaults
@@ -881,7 +881,7 @@ def _cw(cold, low=None):
 
 @pytest.mark.parametrize("base_ok,v,cw,pers,back,want", [
     (False, "recovered", _cw([False]), False, True, "bad_baseline"),
-    (True, "bad_baseline", _cw([False]), False, True, "bad_baseline"),          # review N3: to the author, not a rerun
+    (True, "bad_baseline", _cw([False]), False, True, "bad_baseline"),          # not a rerun
     (None, "recovered", _cw([False]), False, True, "inconclusive"),
     (True, "unclear", _cw([False, True]), True, None, "control_cold_persistent"),
     (True, "stuck", _cw([False]), False, True, "control_cold_persistent"),
@@ -1001,11 +1001,11 @@ def test_reg17_outcome_order():
     assert G.reg17_outcome("stuck", "stuck", tip, calm) == "control_cold_surge"
     assert G.reg17_outcome("stuck", "stuck", {"tipped": True, "peak_tip": 3.1}, calm) == "control_cold_no_surge"
     assert G.reg17_outcome("unclear", "stuck", {"tipped": True, "peak_tip": 3.1}, calm) == "control_cold_no_surge"
-    # review T1: an unclear control that never tipped is an instrument question, not a refutation
+    # an unclear control that never tipped is an instrument question, not a refutation
     assert G.reg17_outcome("unclear", "stuck", flat, calm) == "control_unclear"
     assert G.reg17_outcome("slow_drain", "stuck", flat, calm) == "control_warm_queue"
     assert G.reg17_outcome("recovered", "stuck", {}, calm) == "pass_clear"
-    assert G.reg17_outcome("recovered", "stuck", {}, calm, cold_side=False) == "stuck_draining"   # review T2
+    assert G.reg17_outcome("recovered", "stuck", {}, calm, cold_side=False) == "stuck_draining"
     assert G.reg17_outcome("recovered", "stuck", {}, calm, cold_side=None) == "inconclusive"
     assert G.reg17_outcome("recovered", "stuck", {}, calm[:2] + [{"share_waiting": 0.6}]) == "pass_warm_edge"
     assert G.reg17_outcome("recovered", "stuck", {}, calm[:2] + [{"share_waiting": math.nan}]) == "pass_warm_edge"
@@ -1075,7 +1075,7 @@ def test_reg18_outcome_order_and_counting():
     good = dict.fromkeys((3, 4, 5, 6, 7), "pass_clear")
     r = O(good)
     assert (r["outcome"], r["k"], r["n"], r["k_clear"]) == ("supports", 5, 5, 5)
-    # review T3: supports needs k_clear >= 3; warm-edge passes count in k only
+    # supports needs k_clear >= 3; warm-edge passes count in k only
     edge = {**good, 3: "pass_warm_edge", 4: "pass_warm_edge", 5: "pass_warm_edge"}
     r = O(edge)
     assert (r["outcome"], r["k"], r["k_clear"]) == ("supports_edge", 5, 2)
@@ -1089,7 +1089,7 @@ def test_reg18_outcome_order_and_counting():
     # two bad controls among the seeds left: no count is read
     assert O({**good, 3: "control_warm_queue", 5: "control_unclear"})["outcome"] == "controls_not_healthy"
     assert O({**good, 3: "control_unclear", 4: "control_cold_surge"})["outcome"] == "supports"   # 4 left n
-    # review T2: bad_baseline on the burst side is not a bad control; on the control side it is
+    # bad_baseline on the burst side is not a bad control; on the control side it is
     two_bb = {**good, 3: "bad_baseline", 5: "bad_baseline"}
     assert O(two_bb)["n_control_bad"] == 0 and O(two_bb)["outcome"] == "supports"
     assert O(two_bb, {3: "bad_baseline", 5: "bad_baseline"})["outcome"] == "controls_not_healthy"
@@ -1102,19 +1102,19 @@ def test_reg18_outcome_order_and_counting():
 def test_reg18_seed_outcome_rules():
     calm, nan = [{"share_waiting": 0.0}] * 3, [{"share_waiting": 0.0}] * 2 + [{"share_waiting": math.nan}]
     ex4, ex_none = {"exposed": True, "t_first": 2435.0}, {"exposed": False, "t_first": math.nan}
-    late = {"tipped": True, "onset": 2700.0, "peak_tip": 2.85}   # review T1's trace
+    late = {"tipped": True, "onset": 2700.0, "peak_tip": 2.85}
     S = G.reg18_seed_outcome
     assert S("stuck", "stuck", late, calm, True, ex4) == "control_cold_surge"
     assert S("stuck", "stuck", late, calm, True, ex_none) == "control_cold_no_surge"
     early = {"tipped": True, "onset": 2000.0, "peak_tip": 2.85}   # cold before the surge: not excused
     assert S("stuck", "stuck", early, calm, True, ex4) == "control_cold_no_surge"
     assert S("bad_baseline", "stuck", late, calm, True, ex4) == "bad_baseline"
-    # review T3: NaN waiting is inconclusive, not a pass
+    # NaN waiting is inconclusive, not a pass
     assert S("recovered", "stuck", {}, nan, True, ex_none) == "inconclusive"
     assert S("recovered", "stuck", {}, calm[:2] + [{"share_waiting": 0.6}], True, ex_none) == "pass_warm_edge"
     assert S("recovered", "stuck", {}, calm, True, ex_none) == "pass_clear"
-    assert S("recovered", "stuck", {}, [], True, ex_none) == "inconclusive"   # review R2-N6: no shares is no pass
-    # review R2-T2: a burst-side bad_baseline does not hide a control that tipped without a surge
+    assert S("recovered", "stuck", {}, [], True, ex_none) == "inconclusive"   # no shares is no pass
+    # a burst-side bad_baseline does not hide a control that tipped without a surge
     mid = {"tipped": True, "onset": 1500.0, "peak_tip": 2.4}
     assert S("stuck", "bad_baseline", mid, calm, True, ex_none) == "control_cold_no_surge"
     assert S("slow_drain", "bad_baseline", {"tipped": False}, calm, True, ex_none) == "control_warm_queue"
@@ -1129,7 +1129,7 @@ def test_reg18_futility_stop():
     assert C({3: "stuck_draining", 5: "drains", 6: "unclear"}, 2) is False
     assert C({3: "control_cold_no_surge"}, 4) is False
     assert C({3: "control_warm_queue", 5: "control_unclear"}, 3) is False
-    assert G.REG18["order"][0] == 4 and sorted(G.REG18["order"]) == list(G.REG18["seeds"])   # review R2-T1
+    assert G.REG18["order"][0] == 4 and sorted(G.REG18["order"]) == list(G.REG18["seeds"])
 
 
 def test_reg18_step_never_skips_a_seed(monkeypatch):
@@ -1147,7 +1147,7 @@ def test_reg18_pair_refuses_missing_runs(monkeypatch):
         G.reg18_pair(3)
 
 
-# ---- REG-19 (draft): REG-17's pair at λ = 2.0 on seeds 15-19 with a 3000 s watch and a whole-window cold side
+# ---- REG-19: REG-17's pair at λ = 2.0 on seeds 15-19 with a 3000 s watch and a whole-window cold side
 
 def test_reg19_configs_change_only_seed_watch_and_duration():
     flat = lambda d, p="": {k2: v2 for k, v in d.items()
@@ -1208,7 +1208,7 @@ def test_reg19_seed_outcome_rules():
     assert S("recovered", "stuck", True, False) == "pass_clear"
     assert S("recovered", "stuck", True, False, calm8[:7] + [{"share_waiting": 0.6}]) == "pass_warm_edge"
     assert S("recovered", "stuck", True, False, calm8[:7] + [{"share_waiting": math.nan}]) == "inconclusive"
-    # the line emptied in the watch: never a pass; split by what the server did then (review T1)
+    # the line emptied in the watch: never a pass; split by what the server did then
     assert S("recovered", "stuck", True, True, rw=True) == "emptied_retipped"
     assert S("recovered", "stuck", True, True, rw=False) == "emptied_cold"
     assert S("recovered", "stuck", True, True, rw=None) == "emptied_unclear"
@@ -1223,7 +1223,7 @@ def test_reg19_seed_outcome_rules():
     # the control is judged first, as REG-18 (a tip without a surge stops the matrix)
     tip = {"tipped": True, "onset": 3000.0, "peak_tip": 2.5}
     assert S("stuck", "stuck", True, False, surge=tip) == "control_cold_no_surge"
-    assert S("stuck", "bad_baseline", True, False, surge=tip) == "control_cold_no_surge"   # REG-18 R2-T2
+    assert S("stuck", "bad_baseline", True, False, surge=tip) == "control_cold_no_surge"
     assert S("slow_drain", "stuck", True, False, surge={"tipped": False}) == "control_warm_queue"
 
 
@@ -1239,14 +1239,14 @@ def _burst19(q):
 
 
 def test_reg19_drain_time_needs_30_s_inside_the_arrivals():
-    """Review N1: a zero in the last 30 s before 4080 s does not count; one with 30 s of zeros inside does."""
+    """A zero in the last 30 s before 4080 s does not count; one with 30 s of zeros inside does."""
     assert math.isnan(G.reg19_drain_time(_burst19(lambda t: 0.0 if t >= 4060 else 50.0)))
     assert G.reg19_drain_time(_burst19(lambda t: 0.0 if 3000 <= t < 3040 else 50.0)) == 3000.0 - 1080.0
     assert math.isnan(G.reg19_drain_time(_burst19(lambda t: 0.0 if 3000 <= t < 3020 else 50.0)))   # only 20 s
 
 
 def test_reg19_emptyings_lists_every_emptying():
-    """R2-N2: two separate emptyings (the line refilled between them) are both listed; the label uses the first."""
+    """Two separate emptyings (the line refilled between them) are both listed; the label uses the first."""
     q = lambda t: 0.0 if (2000 <= t < 2040 or 3000 <= t < 3040) else 50.0
     assert G.reg19_emptyings(_burst19(q)) == [2000.0 - 1080.0, 3000.0 - 1080.0]
     assert G.reg19_drain_time(_burst19(q)) == 2000.0 - 1080.0
@@ -1270,14 +1270,14 @@ def test_reg19_after_empty_reads_the_hit_after_the_line_empties(monkeypatch):
     assert len(r["windows"]) == 11                                         # 0, 60, ..., 600 s after emptying
     monkeypatch.setattr(G, "_level", level(lambda x: 0.05))
     assert G.reg19_after_empty(run, 600.0)["rewarmed"] is False           # a cold server with an empty line
-    # R2-N1: a re-warm that comes only after the first 120 s still counts; R2-T1: the re-tip time is read
+    # a re-warm that comes only after the first 120 s still counts; the re-tip time is read
     monkeypatch.setattr(G, "_level", level(lambda x: 0.80 if 900 <= x < 1000 else 0.05))
     r = G.reg19_after_empty(run, 600.0)
     assert r["rewarmed"] is True and r["t_recold"] == 1020.0
     monkeypatch.setattr(G, "_level", level(lambda x: math.nan))
     assert G.reg19_after_empty(run, 600.0)["rewarmed"] is None
     assert G.reg19_after_empty(run, math.nan)["rewarmed"] is None         # never emptied
-    # R2-T2: windows stop at the end of arrivals (4080 s); one shorter than 60 s is not read
+    # windows stop at the end of arrivals (4080 s); one shorter than 60 s is not read
     seen.clear()
     monkeypatch.setattr(G, "_level", level(lambda x: 0.80))
     r = G.reg19_after_empty(run, 2950.0)                                   # emptied at 4030 s

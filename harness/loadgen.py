@@ -1,14 +1,14 @@
 """Load generator. Open loop (default): sends every request at its planned time, never waits for earlier ones.
-Closed-loop turns (`workload.sessions.closed_loop: true`, REG-11 draft): session starts and burst requests stay open
+Closed-loop turns (`workload.sessions.closed_loop: true`): session starts and burst requests stay open
 loop; a session's later turn is released only after its previous turn has ended, plus the schedule's own gap between
 the two turns. `t_planned` stays the schedule's time; `t_released` records when the turn became due (None in open loop).
-Session cap (`workload.sessions.cap`, closed loop only; step D, author 2026-11-12): at most `cap` sessions are in service
+Session cap (`workload.sessions.cap`, closed loop only; step D): at most `cap` sessions are in service
 at once (from turn 0 sent to the last turn's end). A session that arrives at a full cap waits, first come first served;
 its turn 0 records `t_arrived` and `t_admitted`, and its `t_released` is the admission time. Burst requests pass the cap.
-Cap mode (`workload.sessions.cap_mode`, T1 draft): "admission" (or absent) is the cap above, unchanged. "pause" adds a
+Cap mode (`workload.sessions.cap_mode`): "admission" (or absent) is the cap above, unchanged. "pause" adds a
 resume queue: from `cap_from_s` on, a session whose turn ends while more than `cap` sessions hold a slot gives its slot
 up until a slot is handed back to it (see SessionCap). Its later turns stay owed; only their release times move.
-Release (`workload.sessions.release`, AIPerf arm draft; see release_mode): absent = the two modes above, unchanged.
+Release (`workload.sessions.release`; see release_mode): absent = the two modes above, unchanged.
 "max_planned" (closed-loop turns, no cap) releases turn k at max(t_planned[k], end of turn k-1): AIPerf's default trace
 replay. A turn is still never sent while its previous turn runs; a late turn goes at once, with no think gap.
 
@@ -49,12 +49,12 @@ class SessionCap:
     """At most `n` sessions in service at once, held at the load generator (the gateway stays off). Waiters are served
     strictly first come first served from an explicit queue; a freed slot is handed straight to the oldest waiter.
 
-    `from_s` (D1r, author 2026-11-17; default 0, today's behaviour): a session that arrives before `from_s` (seconds
+    `from_s` (default 0): a session that arrives before `from_s` (seconds
     since t0) is admitted at once and counted, so `used` may exceed `n`. From `from_s` on, a session is admitted only
     while fewer than `n` are in service. Sessions above the cap are never stopped: in service falls to `n` only as they
     end, and a freed slot is handed over only once `used` is at or below `n` (the overhang drains, it is not cut).
 
-    `mode` (`workload.sessions.cap_mode`, T1 draft; default "admission", everything above, unchanged). With "pause"
+    `mode` (`workload.sessions.cap_mode`; default "admission", everything above). With "pause"
     the overhang is not left to drain: from `from_s` on, a session whose turn ends while `used` > `n` gives its slot up
     (`pause`, called by session_chain at a turn boundary only) and joins a resume queue, first come first served by
     pause time. It is not ended. A freed slot goes first to the head of the resume queue and only when that is empty
@@ -131,7 +131,7 @@ class SessionCap:
 
 def session_cap(cfg: dict) -> SessionCap | None:
     """The configured cap, or None. Read with .get (added after defaults.yaml was used; absent = no cap). Refused
-    with open-loop turns: an open-loop turn has no session in service to hold a slot. `cap_mode` (T1 draft, read with
+    with open-loop turns: an open-loop turn has no session in service to hold a slot. `cap_mode` (read with
     .get; absent or null = "admission") must be "admission" or "pause", and is refused without a `cap`."""
     sessions = (cfg["workload"].get("sessions") or {})
     n, mode = sessions.get("cap"), sessions.get("cap_mode")
@@ -151,7 +151,7 @@ RELEASE_MODES = ("open", "closed", "max_planned")
 def release_mode(cfg: dict) -> str:
     """How a session's later turns are released: "open" (each at its planned time), "closed" (at the previous turn's
     end plus the planned gap) or "max_planned" (at max(planned time, previous turn's end), AIPerf's default trace
-    replay; AIPerf arm draft). `workload.sessions.release` was added after defaults.yaml was used, so it is read with
+    replay). `workload.sessions.release` was added after defaults.yaml was used, so it is read with
     .get; absent or null gives exactly the earlier behaviour: "closed" iff `closed_loop` is truthy, else "open". The
     key's one value is "max_planned"; it is refused unless `closed_loop` is true (the chain path releases the later
     turns) and refused with a `cap` (the pause and admission paths are not defined for it)."""
@@ -194,7 +194,7 @@ async def send(session, url, model, row, prompt, gateway, t0, out, inflight, t_r
             async with session.post(url, json=body, trace_request_ctx={"rec": rec, "t0": t0}) as resp:
                 if resp.status != 200:
                     rec["status"], rec["error"] = "http_error", f"{resp.status}: {(await resp.text())[:300]}"
-                    return rec  # session_chain needs the record (REG-11 review, T1)
+                    return rec  # session_chain needs the record
                 async for raw in resp.content:
                     line = raw.decode().strip()
                     if not line.startswith("data:"):
@@ -297,12 +297,12 @@ async def session_chain(rows, prompts, session, url, model, gateway, t0, out, in
                                 pause_s=resumed - now, done=done)
                     paused_cum += resumed - now
                     # the resume goes onto the placeholder too, before the release sleep: a deadline between the
-                    # resume and the send then leaves a record that shows the resume (T1 draft 3, review R6)
+                    # resume and the send then leaves a record that shows the resume
                     inflight[int(rows[i + 1].request_id)].update(
                         {k: v for k, v in pend.items() if k != "done"}, pause_s_cum=paused_cum)
     except asyncio.CancelledError:
         raise  # the drain deadline: unsent turns stay unfinished placeholders
-    except Exception as e:  # a chain that dies must fail no_errors, not look like a slow server (REG-11 review, T2)
+    except Exception as e:  # a chain that dies must fail no_errors, not look like a slow server
         for row in rows:
             rec = inflight.get(int(row.request_id))
             if rec is not None and rec["t_sent"] is None:

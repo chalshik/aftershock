@@ -41,7 +41,7 @@ def test_unsent_requests_and_missing_file(tmp_path):
     assert LagTail(p).recent_max() is None
 
 
-# --- A7: compute-process samples (recorder.gpu_processes_every_s; author) ---
+# --- A7: compute-process samples (recorder.gpu_processes_every_s) ---
 import threading
 import types
 

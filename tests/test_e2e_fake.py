@@ -146,7 +146,7 @@ def test_force_close_opens_a_connection_per_request_and_is_off_when_absent(tmp_p
 
 
 def test_closed_loop_turns_wait_for_the_previous_turn_and_open_loop_is_unchanged(tmp_path):
-    """REG-11 draft: with workload.sessions.closed_loop a later turn is released at the previous turn's end plus the
+    """With workload.sessions.closed_loop a later turn is released at the previous turn's end plus the
     planned gap; t_planned stays the schedule's; session starts and the checks still work. Absent = open loop."""
     run_dir = run_fake(tmp_path, workload={"rate": 4.0, "duration_s": 20, "warmup_s": 5, "output_tokens": 8,
                                            "sessions": {"turns": 3, "closed_loop": True,
@@ -185,7 +185,7 @@ def test_open_loop_runs_record_no_release_time(tmp_path):
 
 
 def test_session_chain_after_an_error_and_at_the_deadline(monkeypatch):
-    """REG-11 review T1-T2: after a failed turn the next one is released at the failure time plus the planned gap;
+    """After a failed turn the next one is released at the failure time plus the planned gap;
     at cancellation unsent turns stay unfinished placeholders; a chain that raises fails its unsent turns."""
     import asyncio
     import io

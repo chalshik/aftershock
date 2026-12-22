@@ -54,7 +54,7 @@ def test_a_late_rise_in_client_lag_shows_in_the_later_windows_and_the_whole_mean
 
 
 def test_a_scrape_delay_under_a_rising_ttft_biases_windows_but_not_the_whole_span():
-    # REG-26 rule F round 1, trace 1: TTFT rising 0.01 s per s, counters read 1 s late, no real client time.
+    # trace 1: TTFT rising 0.01 s per s, counters read 1 s late, no real client time.
     r = fake_run(extra=0.0, slope=0.01, offset=1.0)
     w = L.windows(r)
     assert w[w.kept].gap.median() == pytest.approx(-0.01, abs=0.002)   # the window bias, about slope x offset

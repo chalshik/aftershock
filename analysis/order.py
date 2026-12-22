@@ -1,11 +1,9 @@
-"""Condition 4's order clause, judged literally, on stuck runs made after its registration only (draft until
-registered). Never writes into runs/.
+"""Condition 4's order clause, judged literally, on stuck runs made after its registration only
+(registrations/condition-4s-order-clause.md). Never writes into runs/.
 
-PROTOCOL §3 condition 4 ends "and the traces follow the plan's order". The author ruled that this clause is judged
-literally, on new runs only, by a test registered before them, on new burst runs and on one new cache-wipe run
-(and the
-author's answers to rule F round 1's R3, R4 and R9, recorded with the registration). The plan
-, with the trigger at t = 0:
+PROTOCOL §3 condition 4 ends "and the traces follow the plan's order". This clause is judged
+literally, on new runs only, by a test registered before them: on new burst runs and on one new cache-wipe run.
+The plan's order, with the trigger at t = 0:
 
   1. hit rate drops; 2. recomputed prefill per second rises; 3. running batch N grows;
   4. KV memory fills; cached prefixes are evicted sooner (shorter idle time before eviction);
@@ -15,7 +13,7 @@ The origin is the trigger's start: a burst's `trigger.at_s`; a wipe's first succ
 (`t_start`), with the watch from the last successful call's `t_end` (one call for a single wipe; amended 2026-11-14
 for a sustained wipe, before any run was judged), as `load.verdict` takes them. The preemption exclusion covers
 the whole span, from the first call's start to the last call's end + wipe_preempt_pad_s.
-Onsets use REG-22's rules (`c2.reuse_in`, `c2.session_uncached_rate`, `c2.gauge`, `c2.C2`): the first point of a step_s
+Onsets use REG-22's rules (`loop_links.reuse_in`, `loop_links.session_uncached_rate`, `loop_links.gauge`, `loop_links.C2`): the first point of a step_s
 grid from the origin at which the trailing roll_s window meets its level:
   reuse of later turns <= baseline - stuck_hit_drop (at least min_turns turns)   item 1
   session uncached prompt tokens/s >= u_factor x baseline                       item 2
@@ -32,7 +30,7 @@ from steps less than tol_s apart.
 Item 4, "evicted sooner": the mean idle time before eviction (histogram _sum / _count deltas) is shorter in the end
 window than in the baseline; judged when both windows sampled at least min_evictions evictions, otherwise reported as
 not measurable, which does not make the run undefined (R4).
-Item 5 and "then stay there" (rule F round 2, S1 (a)): over the end window, reuse <= baseline - stuck_hit_drop
+Item 5 and "then stay there": over the end window, reuse <= baseline - stuck_hit_drop
 (`stays_low`), mean N >= n_factor x baseline N and mean KV >= min_kv (`stays_high`), condition 4's own levels.
 Preemptions: the counter's increase over [origin, watch end), leaving out a wipe's own attempt from its t_start to
 wipe_preempt_pad_s after its t_end (R3), <= max_preempt_frac x the requests that ended ok in that window.
@@ -45,8 +43,8 @@ import re
 
 import numpy as np
 
-from analysis import c2
-from analysis.k1 import later_turns
+from analysis import loop_links as c2
+from analysis.turn_release import later_turns
 from analysis.load import RUNS, load_run, verdict
 
 ORDER = {
@@ -54,7 +52,7 @@ ORDER = {
     "max_preempt_frac": 0.01,                # preemptions per request ended ok, origin to watch end (BELIEF of "low")
     "wipe_preempt_pad_s": 10.0,              # a wipe's own preemptions: its t_start to this long after its t_end
     "min_evictions": 20,                     # sampled evictions each window needs for "evicted sooner" to be judged
-    "tol_s": 70.0,                           # c2.C2 roll_s + step_s: the onset rule's resolution (docstring)
+    "tol_s": 70.0,                           # loop_links.C2 roll_s + step_s: the onset rule's resolution (docstring)
     "plan": ("reuse", "u", "n", "kv"),       # the study plan, "Watch it happen", items 1 to 4
 }
 PREEMPT = "vllm:num_preemptions_total"

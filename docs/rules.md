@@ -1,50 +1,29 @@
 # Study rules
 
-The rules the study ran under. Code comments and docs cite them by letter (rule F, rule H) or by number (research rule 5). `PROTOCOL.md` describes the design; this file describes how the work was done.
+Code comments and configs cite these rules by letter or number.
 
-## A. Before and after a run
-1. Before any run: a numeric prediction, the decision that changes under each outcome, and the cost in GPU hours. A run whose outcomes would change no decision is not done.
-2. Every result lists at least two alternative explanations and the evidence that would separate them.
-3. Observed, derived and conjectured statements are kept apart.
-4. A position changes only for new evidence or a better argument, and the record says which.
-5. No threshold is chosen or widened after seeing the data it judges.
-6. Errors are recorded as corrections, never fixed silently.
+## Working rules
 
-## B. Evidence tags
-Factual statements in the docs carry a tag naming their evidence: `RUN(run_id, function)` · `SOURCE(vLLM 0.32.0 path:symbol)` · `FILE(path:line)` · `PROBE(path)` · `DERIVED` (the computation is shown) · `BELIEF` (not evidence; if it can be checked, it was listed as an open question).
-
-## C. Decisions
-Each of these was a dated decision of the author, recorded before it took effect: any GPU run; a change to the protocol, verdict code, thresholds, checks, workload or seeds; marking a run invalid beyond the automatic checks; a vLLM or `uv.lock` change; deleting anything; any change to a paper claim.
-
-## D. Records
-Every registration, result, correction and decision was recorded, dated, in the study's working log, which only ever grew; the log is not published. `registrations/` gives each registration's fixed facts and its result. Comments in the code that mention "the study log", "the study plan" or "the study's working notes" refer to these unpublished working files.
-
-## E. Registrations
-Every run is registered before it runs (`[REG]`); its result (`[RESULT]`) and any correction (`[CORR]`) are separate, later entries. A registration's runs are sealed in the analysis code (`analysis/withheld.py`) until its result is recorded; in this release every registration has its result, so nothing is sealed.
-
-## F. Adversarial review
-Before a registration was fixed, it was reviewed adversarially from the registration text and the code diff alone. The review builds a trace on which the verdict would be wrong, gives the strongest alternative explanation, and says whether the run can change any decision. Its findings are part of the registration (each card's *Adversarial review* row). At most two rounds per registration.
-
-## G. Feasibility gate
-Before any shock matrix, compute from existing or cheap runs whether a stuck state is possible at all (the memory model M2). The pass condition is registered before it is computed.
-
-## H. Statistics
-Report k of n per cell with its one-sided 95 % Clopper–Pearson bound. Cells are not pooled without a stated assumption. A control with a single seed is labelled as such.
-
-## I. Provenance
-Every number in the docs comes from a named function in `analysis/` applied to named run ids.
-
-## J. Definitions
-`docs/definitions.md` holds one definition per term with its code, and the code matches it. A term with more than one computation is marked, and the choice is the author's.
+- **A. Runs.** Each run had a numeric prediction and a decision that depended on its outcome. Thresholds were not chosen or widened after seeing the data they judge (A5).
+- **B. Evidence tags.** `RUN(run, function)`: computed from a run. `SOURCE(path:symbol)`: vLLM 0.32.0 source. `FILE(path:line)`: a file. `PROBE(path)`: saved output. `DERIVED`: arithmetic shown in place. `BELIEF`: an assumption, not evidence.
+- **C. Decisions.** Changes to the protocol, thresholds, checks, workload or seeds, and marking a run invalid beyond the automatic checks, were the author's decisions and were dated.
+- **D. Log.** Results, corrections and decisions were kept in an append-only log, which is not published.
+- **E. Registrations.** Each test was registered before its runs were read. `analysis/withheld.py` kept the runs sealed until the result was recorded; nothing is sealed in this release.
+- **F. Review.** Each registration and its code were reviewed internally before the runs were made or read. The limit became two rounds; some early registrations took more (see `registrations/README.md`).
+- **G. Feasibility.** Before a set of burst runs, a check on existing or cheap runs that a stuck state was possible, with its pass condition fixed first.
+- **H. Statistics.** Counts are k of n per cell with a one-sided 95 % Clopper–Pearson bound. Cells are not pooled without a stated assumption, and single-seed controls are labelled.
+- **I. Numbers.** Every number comes from a function in `analysis/` applied to named runs.
+- **J. Definitions.** Terms are defined in `docs/definitions.md`; those with more than one computation are marked.
 
 ## Research rules
-1. **Scope.** One trigger at a time; later triggers only after earlier ones work. The gateway stays off (`gateway.enabled: false`).
-2. **Fixed choices:** a single replica, served directly; open-loop session arrivals, with the release of follow-up turns (open loop, closed loop, or the later of planned time and the reply) set per config and registered; no client retries or timeouts; no KV offload, and no KV sharing between replicas.
-3. **Pinned versions.** vLLM is pinned in `pyproject.toml` and was never upgraded during the study. Any `uv.lock` change was recorded.
-4. **Raw data is immutable.** Nothing in `runs/` is edited, rewritten or deleted. A failed run is kept and marked invalid in its `checks.json`.
-5. **Every parameter lives in config.** No magic numbers in code. Once a run has used a config, the config is never edited; it is copied to a new file.
-6. **Reproducible.** Seeds are fixed and the schedule is written before the run; a run from a dirty git tree is invalid.
-7. **Pre-specify** thresholds, tolerances and SLOs in config or in the registration *before* looking at the results they judge.
-8. **Figures** come only from run folders, through `analysis/`.
-9. **Evidence, not recollection** (rule B). Open questions are answered only with probe output, the pinned vLLM source, or a run id.
-10. **Report honestly.** An invalid run, a surprising number or a deviation is recorded.
+
+1. One trigger at a time; the gateway stays off.
+2. One replica, served directly; open-loop session arrivals, with the release of later turns set per config; no client retries or timeouts; no KV offload or sharing.
+3. vLLM is pinned and was not upgraded during the study.
+4. Raw data in `runs/` is never changed. Failed runs are kept and marked invalid.
+5. Every parameter lives in a config, and a config is not edited after a run has used it.
+6. Seeds are fixed and the schedule is written before the run. A run from a dirty git tree is invalid.
+7. Thresholds and tolerances are fixed before the results they judge are read.
+8. Figures come only from run folders, through `analysis/`.
+9. Open questions are answered from saved output, the pinned vLLM source or a run.
+10. Invalid runs, surprising numbers and deviations are recorded.

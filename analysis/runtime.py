@@ -1,4 +1,4 @@
-"""Wall-clock time of every run folder, for the artifact section's compute total (paper A.6; 0 GPU h, reads runs/ only).
+"""Wall-clock time of every run folder, for the paper's compute total. Reads runs/ only.
 
 A run's time is its first to its last `wall` stamp in `events.jsonl`: from the harness's start, through the server's
 start-up, the schedule and the drain, to the validity checks; time between runs is not counted. Folders

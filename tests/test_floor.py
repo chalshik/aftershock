@@ -32,7 +32,7 @@ def test_no_backlog_means_it_kept_up():
 
 
 def test_a_burst_that_drains_measures_capacity():
-    """REG-6 review: a late schedule burst raised the queue, which then drained. Capacity 3.5 in the stretch."""
+    """A late schedule burst raised the queue, which then drained. Capacity 3.5 in the stretch."""
     q = lambda t: 50.0 if 3000 <= t < 3400 else 0.0
     res = sustained_capacity(run(q, lambda t: 3.5 if 3000 <= t < 3400 else 3.0), 600, 3600, **ARGS)
     assert res["label"] == "sustainable" and abs(res["c_b"] - 3.5) < 0.02
@@ -49,7 +49,7 @@ def test_capacity_just_above_the_load_is_unclear():
 
 
 def test_nan_or_gap_gives_unclear_data():
-    """REG-6 review: one NaN scrape must not produce a label."""
+    """One NaN scrape must not produce a label."""
     assert sustained_capacity(run(lambda t: np.nan if t == 2000 else 0.0, lambda t: 3.0), 600, 3600, **ARGS)["label"] == "unclear_data"
     r = run(lambda t: 0.0, lambda t: 3.0)
     r["metrics"] = r["metrics"][(r["metrics"].t < 2000) | (r["metrics"].t > 2010)]

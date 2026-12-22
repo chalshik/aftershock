@@ -1,4 +1,4 @@
-"""AIPerf's default release (`workload.sessions.release: max_planned`, AIPerf arm draft 2): harness.loadgen.release_mode,
+"""AIPerf's default release (`workload.sessions.release: max_planned`): harness.loadgen.release_mode,
 session_chain's max(planned time, previous end) release, the run-time refusals, `release_chain`'s max_planned branch,
 and the proof that every existing config resolves, releases and is checked exactly as before.
 
@@ -124,7 +124,7 @@ def test_every_existing_config_resolves_to_its_old_release_mode():
     """Every config in configs/ but the arm's ten: no `release` key anywhere in its resolved form, and release_mode
     equals the expression loadgen and checks used before. The arm's ten: max_planned, and their resolved config differs
     from REG-19's parent only in `name` and `workload.sessions.release`."""
-    from analysis.d1 import _diff_keys
+    from analysis.session_cap_test import _diff_keys
     allc = _resolved_all()
     assert NEW <= set(allc), NEW - set(allc)
     old = {k: v for k, v in allc.items() if k not in NEW}
@@ -370,7 +370,7 @@ def test_release_chain_blocks_a_turn_whose_previous_ended_in_the_last_second(mon
 # ---------------------------------------------------------------- end to end against fake_vllm
 
 def test_max_planned_run_against_the_fake_server(tmp_path):
-    from analysis import aiperf_arm
+    from analysis import held_release as aiperf_arm
     from analysis.load import load_run
     run_dir = run_fake(tmp_path, workload={**WL, "sessions": {**WL["sessions"], "release": "max_planned"}},
                        trigger=BURST, drain_s=30)

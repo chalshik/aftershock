@@ -1,7 +1,7 @@
 """Tables the preprint prints that no registered table gives in one place. Readouts only, never judged; each reuses a
 registered readout function on pinned, valid, unsealed runs. Never writes into runs/.
 
-`baseline_pairs`: the run-order readout `gate.reg19_baseline_pair` (review T3 of REG-19: over [300, 900) s, before the
+`baseline_pairs`: the run-order readout `gate.reg19_baseline_pair` (over [300, 900) s, before the
 burst, each run's percent fast, hit, median TTFT, completion rate, busy SM clock and power, temperature, and the burst
 run minus its control) for every burst-twin pair of the replication (REG-19) and of the long-watch runs (REG-24,
 REG-27). The control always ran first.
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from analysis import gate as G
 from analysis.load import find_runs
-from analysis.reg30 import REG30
+from analysis.rewarming import REG30
 
 PAIRS = {   # (control, burst run), by experiment and seed
     ("replication", 15): ("20261112-050920_stage2_control_l1pl350cl_r2.0_w3000_s15", "20261112-061951_burst_l1pl350cl_r2.0_w3000_s15"),

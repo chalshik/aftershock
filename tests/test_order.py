@@ -1,4 +1,4 @@
-"""The literal order test (analysis/order.py, draft) on hand-made runs: no run folder is read."""
+"""The literal order test (analysis/order.py) on hand-made runs: no run folder is read."""
 import json
 import math
 from pathlib import Path
@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import analysis.c2 as C
+import analysis.loop_links as C
 import analysis.order as O
 
 VERDICT = {"baseline_s": 600.0, "watch_s": 1500.0, "end_s": 600.0, "stuck_hit_drop": 0.06}
@@ -141,7 +141,7 @@ def test_without_tol_a_simultaneous_step_reads_out_of_order_at_4_of_6_phases(mon
 
 
 def test_a_wipe_is_timed_from_its_attempt_not_from_at_s():
-    # rule F T1: the wipe ran at 1100 though at_s says 900; the cache went cold at 1100
+    # the wipe ran at 1100 though at_s says 900; the cache went cold at 1100
     r = O.judge(fake(cfg=WIPE, wipe_at=1100.0, cold_from=1100.0, n_from=1200.0, kv_from=1300.0))
     assert O.windows(fake(cfg=WIPE, wipe_at=1100.0))["at"] == 1100.0 and r["label"] == "follows", r
 
@@ -154,7 +154,7 @@ def test_a_wipe_without_a_successful_attempt_has_no_origin():
 
 
 def test_a_wipes_own_preemptions_are_left_out():
-    # rule F T2: a jump of 31 at the wipe itself, nothing else
+    # a jump of 31 at the wipe itself, nothing else
     run = fake(cfg=WIPE)
     run["metrics"].loc[run["metrics"].t >= 901.0, O.PREEMPT] = 31.0
     r = O.judge(run)
@@ -162,7 +162,7 @@ def test_a_wipes_own_preemptions_are_left_out():
 
 
 def test_a_scrape_gap_before_an_onset_is_undefined_not_follows():
-    # rule F T3: a 60 s hole in the scrapes before N's onset
+    # a 60 s hole in the scrapes before N's onset
     run = fake(cold_from=1000.0, n_from=1000.0, kv_from=1000.0)
     run["metrics"] = run["metrics"][(run["metrics"].t < 940.0) | (run["metrics"].t >= 1000.0)].reset_index(drop=True)
     r = O.judge(run)
@@ -170,7 +170,7 @@ def test_a_scrape_gap_before_an_onset_is_undefined_not_follows():
 
 
 def test_kv_between_080_and_090_has_an_onset():
-    # rule F T6 / R9: the onset level is condition 4's min_kv
+    # the onset level is condition 4's min_kv
     r = O.judge(fake(kv_after=0.85))
     assert not math.isnan(r["onsets"]["kv"]) and r["label"] == "follows", r
 
@@ -228,7 +228,7 @@ def test_n_or_kv_that_fall_back_fail_stays_high():
 @pytest.mark.parametrize("times,failed,u_only", [((1100.0, 900.0, 1150.0, 1160.0), ["reuse>u"], False),
                                                     ((900.0, 1300.0, 950.0, 960.0), ["u>n", "u>kv"], True)])
 def test_u_only_is_u_crossing_late_not_early(monkeypatch, times, failed, u_only):
-    # rule F round 2 O1: the held-first-token artefact makes u late; u crossing early is not it
+    # the held-first-token artefact makes u late; u crossing early is not it
     on = dict(zip(O.ORDER["plan"], times), pre=[], unresolved=[])
     monkeypatch.setattr(O, "onsets", lambda run, base, w: on)
     r = O.judge(fake())

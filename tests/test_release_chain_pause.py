@@ -1,4 +1,4 @@
-"""harness/checks.py `release_chain` in pause mode (`workload.sessions.cap_mode: pause`, T1 draft): a later turn left
+"""harness/checks.py `release_chain` in pause mode (`workload.sessions.cap_mode: pause`): a later turn left
 unsent because its session was still paused at the drain deadline (or resumed too late) is blocked by its own session.
 The branch runs only when the records carry `t_paused`, so every other run's check output is unchanged; that is checked
 against the check as it was at b1b778c (the commit before the change), byte for byte."""
@@ -113,8 +113,8 @@ def test_a_run_without_the_pause_columns_checks_byte_for_byte_as_before(tmp_path
 
 
 def test_t1_reads_the_fake_pause_run_as_no_fault(pause_run):
-    """analysis/t1.py's pause invariant on loadgen's own records against fake_vllm."""
-    from analysis import t1
+    """analysis/pause_cap_test.py's pause invariant on loadgen's own records against fake_vllm."""
+    from analysis import pause_cap_test as t1
     from analysis.load import load_run
     run = load_run(pause_run)
     sl = t1.slots_paused(run, 1, 8.0)
@@ -123,7 +123,7 @@ def test_t1_reads_the_fake_pause_run_as_no_fault(pause_run):
 
 
 def test_a_deadline_between_the_resume_and_the_send_reads_as_resumed_late(monkeypatch, tmp_path):
-    """T1 draft 3, review R6: session 0 pauses at 1 s (two hold a slot, cap 1), is handed its slot back at 4 s when
+    """Session 0 pauses at 1 s (two hold a slot, cap 1), is handed its slot back at 4 s when
     session 1 ends, and its next turn is due at 1 + 50 = 51 s, past the deadline (50 + 0.5 s). Cut off in the release
     sleep, its placeholder must carry the resume, and `release_chain` must count it as resumed late, not paused."""
     import pandas as pd

@@ -1,6 +1,6 @@
 # Experiment names and their registration ids
 
-The text names experiments by what they test. The study's record, an append-only log (not published), files each under an id; this table maps one to the other. The registration index (`registrations/`) gives each registration's pre-specification, adversarial review and result.
+The text names experiments by what they test. The study's record, an append-only log (not published), files each under an id; this table maps one to the other. The registration index (`registrations/`) gives each registration's pre-specification and result.
 
 | Name in the text | Claim | Id(s) | Runs |
 |---|---|---|---|

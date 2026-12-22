@@ -45,7 +45,7 @@ def test_a_backlogged_cold_burst_free_span_qualifies():
 
 
 def test_burst_completions_disqualify_a_span_and_do_not_make_it_cold():
-    """The review's trace: the server counter would look cold, but the sessions' own share stays warm."""
+    """The server counter would look cold, but the sessions' own share stays warm."""
     (row,) = post_trigger_margin(make_run(share_after=0.6, burst_done_until=60), [(0, 60)], **ARGS)
     assert row["burst_done"] > 0 and not row["burst_free"] and not row["cold"] and not row["qualifies"]
 

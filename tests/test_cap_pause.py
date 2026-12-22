@@ -1,4 +1,4 @@
-"""Pause mode of the session cap (`workload.sessions.cap_mode: pause`, T1 draft: a pause arm beside D1r's admission-only
+"""Pause mode of the session cap (`workload.sessions.cap_mode: pause`: a pause arm beside D1r's admission-only
 arm): harness.loadgen.SessionCap's resume queue, session_chain's pause at a turn boundary, the startup refusals, and an
 end-to-end run against fake_vllm.
 

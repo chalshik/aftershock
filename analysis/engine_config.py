@@ -5,7 +5,7 @@ vLLM 0.32.0 logs two lines at startup that matter here:
 - `Initializing a V1 LLM engine (v0.32.0) with config: ...`: the resolved engine config, which includes
   `enable_chunked_prefill=` and the compile range end points (`'compile_ranges_endpoints': [...]`), but not the
   SchedulerConfig fields (`max_num_batched_tokens`, policy, async scheduling).
-The unlogged fields are read from the installed wheel's defaults (docs/probe/20261105_vm_checks/scheduler_source.txt);
+The unlogged fields are read from the installed wheel's defaults;
 this module only checks that no run overrode them and that no run logged the warning that turns async scheduling off.
 """
 import ast
@@ -27,7 +27,7 @@ _CHUNKED = re.compile(r"enable_chunked_prefill=(True|False)")
 _ENDPOINTS = re.compile(r"'compile_ranges_endpoints': \[([0-9, ]*)\]")
 _MODEL = re.compile(r"model='([^']*)'")
 # Every message in vllm 0.32.0 config/vllm.py:1559-1639 that disables async scheduling (or refuses it) starts with one
-# of these (docs/probe/20261105_vm_checks/scheduler_source.txt).
+# of these.
 _ASYNC_OFF = re.compile(r"Async scheduling (is disabled|will be disabled|not supported|is not compatible)"
                         r"|Disabling asynchronous scheduling", re.I)
 

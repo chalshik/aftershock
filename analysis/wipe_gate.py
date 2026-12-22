@@ -1,4 +1,4 @@
-"""Rule G feasibility gate for the sustained-wipe arm at L1, λ = 2.0 (pass condition registered there, in commit a066fb1, before this code was written).
+"""Rule G feasibility gate for the sustained-wipe arm at L1, λ = 2.0 (its pass condition was fixed before this code was written).
 Never writes into runs/.
 
 G1: c_cold < λ < mu_warm_cl, and at least one valid no-trigger control at λ of >= min_control_s is `recovered`.
