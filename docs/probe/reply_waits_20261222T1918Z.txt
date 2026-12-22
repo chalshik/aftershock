@@ -1,0 +1,5 @@
+20261116-182704_confirm_l1pl350cl_r2.0_s43: 23657 replies, 0 without; longest wait 201.0 s
+20261118-015033_confirm_l1pl350cl_r2.0_s61: 23557 replies, 0 without; longest wait 195.1 s
+20261119-104834_confirm_l1pl350cl_r2.0_s68: 23153 replies, 0 without; longest wait 207.3 s
+20261119-195054_confirm_l1pl350cl_r2.0_s72: 23894 replies, 0 without; longest wait 239.2 s
+20261120-045201_confirm_l1pl350cl_r2.0_s79: 23708 replies, 0 without; longest wait 243.8 s
