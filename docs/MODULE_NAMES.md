@@ -1,6 +1,6 @@
 # Module names
 
-Commit `31f060c`, which the paper and the dataset cite, used short internal names for some files in `analysis/`. This table gives their current names. `tests/test_<name>.py` follows the same change. The comments in some configs still give the old names, because a config is never edited after its run.
+Commit `31f060c`, which version 1 of the paper cites, used short internal names for some files in `analysis/`. This table gives their current names. `tests/test_<name>.py` follows the same change. The comments in some configs still give the old names, because a config is never edited after its run.
 
 | At `31f060c` | Now |
 |---|---|
