@@ -1,6 +1,6 @@
 # aftershock
 
-Code for *Short Prompts, Still Trapped: A Metastable Prefix-Cache Failure in vLLM* ([paper](https://doi.org/10.5281/zenodo.24752320), [data](https://doi.org/10.5281/zenodo.24478010)).
+Code for *Short Prompts, Still Trapped: A Metastable Prefix-Cache Failure in vLLM* ([paper](https://arxiv.org/abs/2612.37815), [data](https://doi.org/10.5281/zenodo.24478010)).
 
 A short burst of requests can leave a vLLM server running without its prefix cache long after the burst ends. This repository has the load generator, configs and analysis behind that result.
 
@@ -40,12 +40,13 @@ One model, one GPU, one vLLM version, synthetic sessions, and one to five seeds 
 
 ```bibtex
 @misc{kalmamatov2026short,
-  title     = {Short Prompts, Still Trapped: A Metastable Prefix-Cache Failure in {vLLM}},
-  author    = {Kalmamatov, Nurmukhammed and Tolubaeva, Munara},
-  year      = {2026},
-  publisher = {Zenodo},
-  doi       = {10.5281/zenodo.24752320},
-  note      = {Preprint}
+  title         = {Short Prompts, Still Trapped: A Metastable Prefix-Cache Failure in {vLLM}},
+  author        = {Kalmamatov, Nurmukhammed and Tolubaeva, Munara},
+  year          = {2026},
+  eprint        = {2612.37815},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.DC},
+  doi           = {10.5281/zenodo.24752320}
 }
 ```
 

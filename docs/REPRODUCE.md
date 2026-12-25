@@ -1,6 +1,6 @@
 # Reproducing the figures and tables
 
-No GPU is needed. Everything here is recomputed from the published run folders. Figure and table numbers follow the preprint of December 2026.
+No GPU is needed. Everything here is recomputed from the published run folders. Figure and table numbers follow version 1 of the paper, https://arxiv.org/abs/2612.37815v1.
 
 Times were measured on a 10-core Apple-silicon laptop with 16 GB of memory that was also running other work. Run one command at a time: each loads large metric files.
 
